@@ -1,0 +1,36 @@
+[
+  {
+    "id": "kloofendal_misty_morning_puresky",
+    "kind": "HDRI",
+    "file": "morning.hdr",
+    "url": "https://polyhaven.com/a/kloofendal_misty_morning_puresky"
+  },
+  {
+    "id": "kloofendal_48d_partly_cloudy_puresky",
+    "kind": "HDRI",
+    "file": "sunny.hdr",
+    "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+  },
+  {
+    "id": "kloofendal_overcast_puresky",
+    "kind": "HDRI",
+    "file": "snow.hdr",
+    "url": "https://polyhaven.com/a/kloofendal_overcast_puresky"
+  },
+  {
+    "id": "belfast_sunset_puresky",
+    "kind": "HDRI",
+    "file": "sunset.hdr",
+    "url": "https://polyhaven.com/a/belfast_sunset_puresky"
+  },
+  {
+    "id": "grass_ground",
+    "kind": "PBR texture",
+    "url": "https://polyhaven.com/a/grass_ground"
+  },
+  {
+    "id": "withered_grass",
+    "kind": "PBR texture",
+    "url": "https://polyhaven.com/a/withered_grass"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "name": "undes-lakeside-720",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {"build": "node build.cjs && node build-interior.cjs", "build:interior": "node build-interior.cjs"},
+  "dependencies": {"three": "0.187.0"},
+  "devDependencies": {"esbuild": "0.27.1"}
+}
