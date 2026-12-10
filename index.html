@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-asset-version="20261210-interactions-r6">
+<html lang="zh-CN" data-asset-version="20261210-portfolio-r11">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,7 +7,8 @@
   <meta name="description" content="UNDES 的蒙古包摄影工作室。切换草原上的四种天气，点击蒙古包进入 studio。">
   <title>UNDES — 湖边的工作室</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F2F2EF'/%3E%3Cpath d='M20 18v19a12 12 0 0024 0V18' fill='none' stroke='%23181818' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=20261210-interactions-r6">
+  <link rel="stylesheet" href="styles.css?v=20261210-portfolio-r11">
+  <link rel="stylesheet" href="portfolio.bundle.css?v=20261210-portfolio-r11">
 </head>
 <body data-world="exterior" data-weather="sunset">
   <svg class="svg-defs" aria-hidden="true"><defs>
@@ -31,27 +32,20 @@
 
   <header class="site-header" id="siteHeader">
     <div class="brand-group"><button class="square back-to-exterior" id="backToExterior" aria-label="回到蒙古包外景" hidden><svg><use href="#i-back"/></svg></button><a class="wordmark" href="#" id="homeLink" aria-label="UNDES，返回外景首页">UNDES<span>PHOTOGRAPHY & EVERYDAY</span></a></div>
-    <button class="square" id="menuButton" aria-label="打开场景目录" aria-controls="indexPanel" aria-expanded="false" hidden><svg><use href="#i-menu"/></svg></button>
   </header>
 
+  <div id="animalActionsRoot"></div>
   <main id="main">
     <section class="exterior" id="exteriorSection" aria-label="蒙古包外景，四种天气可切换">
       <div class="exterior-stage" id="exteriorStage" aria-busy="true">
         <canvas id="exteriorCanvas" tabindex="0" aria-label="湖边蒙古包三维外景，门口有小马大胖橘。可点击小马互动；拖动环绕，滚轮缩放，方向键转动，Home 恢复视角。点击蒙古包或按回车进入室内。" aria-describedby="viewHelp" aria-busy="true"></canvas>
-        <button class="horse-label" id="horseLabel" aria-controls="horsePanel" aria-expanded="false" hidden><span aria-hidden="true"></span>大胖橘</button>
+        <button class="horse-label" id="horseLabel" aria-controls="animalActions" aria-expanded="false" hidden><span aria-hidden="true"></span>大胖橘</button>
       </div>
       <div class="weather-status" id="weatherStatus" role="status">正在展开湖边的空间<span>加载三维地形、天空和材质</span></div>
       <div class="weather-error" id="weatherError" hidden><p>外景暂时没有加载成功</p><button class="text-button" id="retryWeather">重新加载 ↗</button></div>
-      <button class="exterior-enter" id="enterStudio" disabled>进入 studio <svg><use href="#i-arrow"/></svg></button>
-      <button class="horse-access" id="horseAccess" disabled aria-controls="horsePanel" aria-expanded="false">找大胖橘 ↗</button>
-      <aside class="horse-panel" id="horsePanel" role="dialog" aria-modal="false" aria-labelledby="horseTitle" hidden>
-        <header><div><p class="eyebrow">门口的伙伴</p><h2 id="horseTitle" tabindex="-1">大胖橘</h2></div><button class="small-close" id="closeHorse" aria-label="关闭大胖橘的互动面板"><svg><use href="#i-close"/></svg></button></header>
-        <p>在门口的草地散步，也会停下来陪你。</p>
-        <div class="pet-actions" aria-label="选择大胖橘的动作"><button data-horse-action="roll" aria-pressed="false">躺下翻滚</button><button data-horse-action="walk" aria-pressed="false">散步</button><button data-horse-action="graze" aria-pressed="true">低头吃草</button></div>
-        <p class="pet-live-state" id="horseLiveState" role="status"></p><button class="text-button" id="horseResume" hidden>继续活动</button>
-      </aside>
+      <button class="exterior-enter" id="enterStudio" disabled>点击蒙古包进入studio <svg><use href="#i-arrow"/></svg></button>
+      <button class="horse-access" id="horseAccess" disabled aria-controls="animalActions" aria-expanded="false">找大胖橘 ↗</button>
       <div class="exterior-tools">
-        <div class="view-modes" aria-label="查看方式"><button data-view-mode="orbit" aria-pressed="true">环绕</button><button data-view-mode="look" aria-pressed="false">环视</button></div>
         <button class="square" id="resetExterior" aria-label="恢复外景初始视角" title="恢复视角"><svg><use href="#i-reset"/></svg></button>
         <button class="square" id="pauseExterior" aria-label="暂停环境动效" aria-pressed="false" title="暂停 / 继续环境动效"><svg><use href="#i-pause"/></svg></button>
         <button class="square" id="fullscreenExterior" aria-label="全屏查看外景" aria-pressed="false" title="全屏"><svg><use href="#i-view"/></svg></button>
@@ -59,7 +53,7 @@
       <nav class="weather-controls" id="weatherControls" aria-label="切换外景天气">
         <button data-weather="morning" aria-pressed="false"><svg><use href="#i-morning"/></svg><span>清晨</span></button>
         <button data-weather="sunset" aria-pressed="true"><svg><use href="#i-sunset"/></svg><span>黄昏</span></button>
-        <button data-weather="sunny" aria-pressed="false"><svg><use href="#i-sunny"/></svg><span>晴日</span></button>
+        <button data-weather="sunny" aria-pressed="false"><svg><use href="#i-sunny"/></svg><span>秋日</span></button>
         <button data-weather="snow" aria-pressed="false"><svg><use href="#i-snow"/></svg><span>落雪</span></button>
       </nav>
       <p class="exterior-credit" id="viewHelp">拖动环绕 · 滚轮靠近</p>
@@ -76,16 +70,15 @@
       <div class="stage" id="stage">
         <figure class="scene-frame" id="sceneFrame" aria-busy="true">
           <img id="sceneImage" src="assets/scene.webp?v=20261210-light-weather-r5" alt="UNDES 的蒙古包工作室：高窄胡桃木书柜里放着日本 LP、即时成像相机、咖啡器具和透明树蛙盒，柜顶是骑车木雕与蒙面超人。银色唱机留在左侧木柜上，啤酒罐树前移并放大；紫色棒球帽搭在衣架上，旁边是黑色煤炉和银色烟管。煤油灯、星星灯和台灯共用暖光开关。" width="2070" height="1698" decoding="async" draggable="false">
-          <canvas id="interiorCanvas" class="interior-animals" tabindex="0" aria-label="UNDES 实时三维工作室。拖动环视，滚轮或 W S 前后移动，A D 平移，方向键环视，Home 回到中央。点击物件和猫咪查看详情。" aria-describedby="interiorHelp" aria-busy="true"></canvas>
+          <canvas id="interiorCanvas" class="interior-animals" tabindex="0" aria-label="UNDES 实时三维工作室。整体机位拖动环绕；中央与工作桌机位拖动环视，滚轮或 W S 前后移动，A D 平移，Home 回到中央。点击作品集家具、灯具、唱机和动物互动；装饰摆件不可点击。" aria-describedby="interiorHelp" aria-busy="true"></canvas>
           <figcaption class="sr-only">完整的 Blender 三维工作室，支持多个机位、推进和环视。直接点击家具、星星灯与猫咪；作品集家具在悬停时轻微放大。</figcaption>
         </figure>
         <div class="loading" id="loading" role="status"><span class="loading-mark">U</span><p>正在布置工作室</p></div>
         <div class="load-error" id="loadError" hidden><p>场景暂时没有加载成功</p><button class="text-button" id="retryButton">重新加载 <span>↗</span></button></div>
       </div>
 
-      <div class="terrarium-controls" id="terrariumControls" hidden aria-label="树蛙近景互动"><div><span class="eyebrow">树蛙的小世界</span><p id="terrariumStatus" role="status">在攀爬木上休息</p></div><div class="terrarium-actions"><button id="feedFrog">喂一只苍蝇</button><button id="leaveTerrarium">返回工作室 ↗</button></div><small>场景模拟 · 拖动近看，滚轮缩放</small></div>
+      <div id="terrariumControls" hidden><span id="terrariumStatus" class="sr-only" role="status"></span></div>
       <nav class="interior-viewpoints" aria-label="选择室内机位"><button data-interior-view="overview" aria-pressed="false">整体</button><button data-interior-view="center" aria-pressed="true">中央</button><button data-interior-view="desk" aria-pressed="false">工作桌</button></nav>
-      <div class="interior-move" aria-label="移动机位"><button data-interior-step=".45" aria-label="向前推进" title="向前推进">＋</button><button data-interior-step="-.45" aria-label="向后退" title="向后退">−</button></div>
       <p class="interior-help" id="interiorHelp">拖动环视 · 滚轮 / W S 推进 · A D 平移</p><p class="sr-only" id="interiorViewStatus" role="status">当前机位：中央</p>
       <div class="scene-caption" id="sceneCaption"><span class="small-line"></span><span>蒙古包 · 摄影工作室</span><span class="caption-divider">/</span><span>实时三维 · 初版</span></div>
       <div class="edge-controls" id="edgeControls">
@@ -97,26 +90,7 @@
     </section>
   </main>
 
-  <aside class="index-panel" id="indexPanel" aria-labelledby="indexTitle" hidden>
-    <div class="index-heading"><p class="eyebrow" id="indexTitle">这个空间里的日常</p><button class="small-close" id="closeIndex" aria-label="关闭场景目录"><svg><use href="#i-close"/></svg></button></div>
-    <nav id="indexList" aria-label="物件目录"></nav>
-    <p class="index-note">一座蒙古包，也是摄影师的家。<br>从一件物件开始。</p>
-    <p class="material-note">当前为场景与交互预览。<br>高精场景素材及摄影作品仍待替换。</p>
-  </aside>
 
-  <aside class="detail-panel" id="detailPanel" role="dialog" aria-modal="false" aria-labelledby="detailTitle" hidden>
-    <div class="drawer-handle" aria-hidden="true"></div>
-    <div class="detail-top"><span class="eyebrow" id="detailIndex"></span><button class="small-close" id="closeDetail" aria-label="关闭物件详情"><svg><use href="#i-close"/></svg></button></div>
-    <div class="detail-content">
-      <h2 id="detailTitle" tabindex="-1"></h2>
-      <p class="detail-subtitle" id="detailSubtitle"></p>
-      <figure class="detail-figure"><img id="detailImage" src="assets/detail-shelf.webp" alt="书架局部" width="720" height="560"><figcaption id="detailImageCaption">三维场景局部</figcaption></figure>
-      <p class="detail-description" id="detailDescription"></p>
-      <div id="detailExtra"></div>
-      <div class="collection-note" id="collectionNote"></div>
-    </div>
-    <div class="detail-bottom"><span id="detailCounter"></span><button class="next-object" id="nextObject"><span>下一件物件</span><svg><use href="#i-arrow"/></svg></button></div>
-  </aside>
 
   <dialog class="portfolio-dialog" id="portfolioDialog" aria-labelledby="portfolioTitle">
     <div class="portfolio-shell">
@@ -142,14 +116,16 @@
     <p class="record-disclaimer">网页仅播放官方试听片段，非完整曲目。完整播放取决于地区及账号权限。色块唱片套是导航占位设计，不是真实专辑封面。</p>
   </dialog>
   <p class="toast" id="toast" role="status" aria-live="polite"></p>
+  <dialog id="experienceDialog" class="experience-dialog" aria-label="UNDES 作品与收藏"><div id="experienceRoot"></div></dialog>
   <noscript><div class="noscript">场景图片可以查看；探索物件需要启用浏览器的 JavaScript。</div></noscript>
-  <script src="scene-content.js?v=20261210-interactions-r6"></script>
-  <script src="scene-layout.js?v=20261210-interactions-r6"></script>
-  <script src="portfolio-content.js?v=20261210-interactions-r6"></script>
-  <script src="record-content.js?v=20261210-interactions-r6"></script>
-  <script src="assets-embedded.js?v=20261210-interactions-r6"></script>
-  <script src="exterior.bundle.js?v=20261210-interactions-r6"></script>
-  <script src="interior.bundle.js?v=20261210-interactions-r6"></script>
-  <script src="app.js?v=20261210-interactions-r6"></script>
+  <script src="scene-content.js?v=20261210-portfolio-r7"></script>
+  <script src="scene-layout.js?v=20261210-portfolio-r7"></script>
+  <script src="portfolio-content.js?v=20261210-portfolio-r11"></script>
+  <script src="record-content.js?v=20261210-portfolio-r7"></script>
+  <script src="assets-embedded.js?v=20261210-portfolio-r7"></script>
+  <script src="exterior.bundle.js?v=20261210-portfolio-r11"></script>
+  <script src="interior.bundle.js?v=20261210-portfolio-r11"></script>
+  <script src="portfolio.bundle.js?v=20261210-portfolio-r11"></script>
+  <script src="app.js?v=20261210-portfolio-r11"></script>
 </body>
 </html>

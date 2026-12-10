@@ -24,6 +24,15 @@ export class InteriorAtmosphere {
   }
   const centerOf=meshes=>{const b=new THREE.Box3();room.updateMatrixWorld(true);meshes.forEach(o=>b.expandByObject(o));return b.getCenter(new THREE.Vector3());};
   this.starLight=new THREE.PointLight(0xffc478,0,6,2);this.starLight.position.copy(centerOf(this.starMeshes));this.starLight.position.z+=.18;scene.add(this.starLight);
+  const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;
+  const context=glowCanvas.getContext('2d'),gradient=context.createRadialGradient(32,32,0,32,32,32);
+  gradient.addColorStop(0,'rgba(255,248,220,1)');gradient.addColorStop(.14,'rgba(255,225,166,.8)');gradient.addColorStop(.4,'rgba(255,190,98,.25)');gradient.addColorStop(1,'rgba(255,173,64,0)');context.fillStyle=gradient;context.fillRect(0,0,64,64);
+  this.glowTexture=new THREE.CanvasTexture(glowCanvas);this.glowTexture.colorSpace=THREE.SRGBColorSpace;
+  this.halos=this.starMeshes.map((bulb,i)=>{
+   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glowTexture,color:0xffdfad,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthTest:true,depthWrite:false,toneMapped:false}));
+   const b=new THREE.Box3().setFromObject(bulb),diameter=Math.max(.14,Math.min(.28,b.getSize(new THREE.Vector3()).length()*2.5));
+   sprite.position.copy(b.getCenter(new THREE.Vector3()));sprite.scale.set(diameter,diameter,1);sprite.raycast=()=>{};sprite.userData.phase=i*1.37;scene.add(sprite);return sprite;
+  });
   this.lanternLight=new THREE.PointLight(0xffcf94,0,11,2);this.lanternLight.position.copy(centerOf(this.lanternBulbs)).add(new THREE.Vector3(0,-.20,0));scene.add(this.lanternLight);
   this.lanternBounce=new THREE.PointLight(0xffddaf,0,8,2);this.lanternBounce.position.copy(this.lanternLight.position).add(new THREE.Vector3(0,-1.7,0));scene.add(this.lanternBounce);
   this.stoveLight=new THREE.PointLight(0xff8a32,1.35,1.8,2);this.stoveLight.position.set(4.12,.54,.06);scene.add(this.stoveLight);
@@ -32,15 +41,16 @@ export class InteriorAtmosphere {
  }
  setLights(value){
   this.starOn=!!value;
-  this.bulbs.forEach(m=>{m.emissiveIntensity=this.starOn?4.2:0;m.color.set(this.starOn?0xffdda8:0xa89c81);});
+  this.bulbs.forEach(m=>{m.emissiveIntensity=this.starOn?7:0;m.color.set(this.starOn?0xffe4b5:0xa89c81);});
+  this.halos.forEach(s=>s.visible=this.starOn);
   for(const o of this.deskBulbs)o.material.emissiveIntensity=this.starOn?4:0;
   for(const o of this.lanternBulbs){o.visible=this.starOn;o.material.emissiveIntensity=this.starOn?5:0;}
-  this.starLight.intensity=this.starOn?44:0;if(this.deskLight)this.deskLight.intensity=this.starOn?28:0;this.lanternLight.intensity=this.starOn?65:0;this.lanternBounce.intensity=this.starOn?12:0;
+  this.starLight.intensity=this.starOn?58:0;if(this.deskLight)this.deskLight.intensity=this.starOn?28:0;this.lanternLight.intensity=this.starOn?65:0;this.lanternBounce.intensity=this.starOn?12:0;
   window.dispatchEvent(new CustomEvent('undes:lights-state',{detail:{on:this.starOn}}));return this.starOn;
  }
  setStarLight(value){return this.setLights(value);}
  setRecord(record){this.record=record.id;for(const o of this.recordLabels){o.material.color.set(record.color);o.material.emissive?.set(record.color);o.material.emissiveIntensity=.08;}return this.record;}
- update(time,reduced){const flicker=reduced?1:1+Math.sin(time*6.2)*.09+Math.sin(time*11.7)*.035;this.stoveLight.intensity=1.35*flicker;for(const o of this.fireMeshes)o.material.emissiveIntensity=2.6*flicker;}
+ update(time,reduced){const flicker=reduced?1:1+Math.sin(time*6.2)*.09+Math.sin(time*11.7)*.035;this.stoveLight.intensity=1.35*flicker;for(const o of this.fireMeshes)o.material.emissiveIntensity=2.6*flicker;this.halos.forEach(s=>s.material.opacity=reduced?.8:.78+Math.sin(time*1.6+s.userData.phase)*.1);}
  setWeather(id){
   const colors={morning:0x90a9cc,sunset:0xffbe83,sunny:0xe6f1ff,snow:0xe8eff7};if(!colors[id])return false;
   let texture=this.cachedViews.get(id);
@@ -50,5 +60,5 @@ export class InteriorAtmosphere {
   this.weather=id;for(const o of this.panes){o.material.color.set(0xffffff);o.material.map=texture;o.material.needsUpdate=true;}
   this.windowLight.color.set(colors[id]);this.windowLight.intensity={morning:.8,sunset:4,sunny:3.3,snow:1.8}[id];return true;
  }
- get state(){return {weather:this.weather,record:this.record,recordLabels:this.recordLabels.length,fireMeshes:this.fireMeshes.length,lightsOn:this.starOn,starLight:this.starOn,starBulbs:this.bulbs.length,starIntensity:this.starLight.intensity,starPosition:this.starLight.position.toArray(),deskLampBulbs:this.deskBulbs.length,deskLampIntensity:this.deskLight?.intensity||0,deskEmissive:this.deskBulbs.map(o=>o.material.emissiveIntensity),lanternBulbs:this.lanternBulbs.length,lanternIntensity:this.lanternLight.intensity,lanternVisible:this.lanternBulbs.every(o=>o.visible),stoveIntensity:this.stoveLight.intensity,windowPanes:this.panes.length,windowViews:[...this.cachedViews.keys()]};}
+ get state(){return {weather:this.weather,record:this.record,recordLabels:this.recordLabels.length,fireMeshes:this.fireMeshes.length,lightsOn:this.starOn,starLight:this.starOn,starBulbs:this.bulbs.length,haloCount:this.halos.length,halosVisible:this.halos.filter(s=>s.visible).length,starEmissive:this.bulbs[0]?.emissiveIntensity,starIntensity:this.starLight.intensity,starPosition:this.starLight.position.toArray(),deskLampBulbs:this.deskBulbs.length,deskLampIntensity:this.deskLight?.intensity||0,deskEmissive:this.deskBulbs.map(o=>o.material.emissiveIntensity),lanternBulbs:this.lanternBulbs.length,lanternIntensity:this.lanternLight.intensity,lanternVisible:this.lanternBulbs.every(o=>o.visible),stoveIntensity:this.stoveLight.intensity,windowPanes:this.panes.length,windowViews:[...this.cachedViews.keys()]};}
 }

@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { obstacles } from './interior-routes.mjs';
+import { installFurnitureShimmer } from './interior-hover.js';
 const V=(...p)=>new THREE.Vector3(...p),clamp=THREE.MathUtils.clamp;
+const interactiveHotspots=new Set(['computer','camera','largeCamera','alcohol','resume','saddle','rack','sculpture','records','atmosphere','frog','lantern','star']);
 export const viewpoints={
- overview:{label:'整体',position:[8,9.3,15.5],target:[0,2.1,0],fov:45,mode:'orbit'},
+ overview:{label:'整体',position:[0,4.4,17.2],target:[0,2.2,0],fov:38,minHorizontalFov:46,mode:'orbit'},
  center:{label:'中央',position:[.35,1.72,1.35],target:[4.22,1.05,-.42],fov:72,mode:'look'},
  desk:{label:'工作桌',position:[-.25,2.12,-.65],target:[-.25,1.72,-4.02],fov:48,minHorizontalFov:68,mode:'look'}
 };
@@ -13,12 +15,15 @@ export class InteriorNavigation{
   Object.assign(this,{scene,renderer,room,pets,onSelect,onPet});this.canvas=renderer.domElement;this.camera=new THREE.PerspectiveCamera(68,1,.06,100);this.mode='look';this.current='center';this.keys=new Set();this.yaw=0;this.pitch=0;this.shell=[];this.meshes=[];this.targetObjects={};this.lastProject=-1;this.selected=null;
   room.traverse(o=>{if(!o.isMesh)return;this.meshes.push(o);if(o.userData.interiorShell)this.shell.push(o);o.receiveShadow=true;o.castShadow=!o.userData.interiorShell&&!/felt/.test(o.name);if(o.userData.hotspot)(this.targetObjects[o.userData.hotspot]??=[]).push(o);for(const m of [].concat(o.material)){m.side=THREE.DoubleSide;if(m.transmission){m.transmission=0;m.transparent=true;m.opacity=.24;m.depthWrite=false;}if(m.map)m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());}});
   this.hovered=null;this.hoverGroups={};this.hoverPointer=null;this.dragging=false;room.updateMatrixWorld(true);
-  for(const id of ['shelf','sculpture','camera','rack','computer','deskCamera','resume','saddle']){
+  for(const o of this.meshes){if(o.userData.hotspot==='records')o.userData.hoverGroup='records';if(o.userData.hotspot==='atmosphere')o.userData.hoverGroup='turntable';}
+  for(const id of ['sculpture','camera','rack','computer','deskCamera','resume','saddle','beer','beerTree','records','turntable']){
    const objects=this.meshes.filter(o=>o.userData.hoverGroup===id),bounds=new THREE.Box3();if(!objects.length)continue;
    objects.forEach(o=>bounds.expandByObject(o));const g=new THREE.Group();g.name='Interactive furniture · '+id;bounds.getCenter(g.position);g.position.y=bounds.min.y;room.add(g);g.updateMatrixWorld(true);objects.forEach(o=>g.attach(o));this.hoverGroups[id]=g;
   }
-  // A cabinet's contents move with the cabinet; the sculpture remains separately clickable.
-  if(this.hoverGroups.shelf&&this.hoverGroups.sculpture)this.hoverGroups.shelf.attach(this.hoverGroups.sculpture);
+  // Keep the original silhouette hittable during enlargement, so thin parts
+  // do not flicker out from beneath a stationary pointer. Proxies never render.
+  room.updateMatrixWorld(true);this.hoverProxies={};
+  for(const [id,g] of Object.entries(this.hoverGroups))this.hoverProxies[id]=g.children.map(source=>{const proxy=new THREE.Mesh(source.geometry,source.material);proxy.matrixAutoUpdate=false;proxy.matrixWorld.copy(source.matrixWorld);proxy.userData.source=source;return proxy;});
   this.refreshEnvironment();
   this.controls=new OrbitControls(this.camera,this.canvas);Object.assign(this.controls,{enableDamping:true,dampingFactor:.09,enablePan:false,minDistance:7,maxDistance:25,minPolarAngle:.15,maxPolarAngle:1.48,enabled:false});
   this.ray=new THREE.Raycaster();this.pointer=new THREE.Vector2();this.focusBox=new THREE.Box3();this.euler=new THREE.Euler(0,0,0,'YXZ');this.install();this.setView('center',true);
@@ -32,18 +37,18 @@ export class InteriorNavigation{
   canvas.addEventListener('keydown',e=>{if(e.code==='Home'){e.preventDefault();this.setView('center');return;}if(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();this.keys.add(e.code);}});
   canvas.addEventListener('keyup',e=>this.keys.delete(e.code));canvas.addEventListener('blur',()=>this.keys.clear());document.addEventListener('visibilitychange',()=>this.keys.clear());
   document.querySelectorAll('[data-interior-view]').forEach(b=>b.addEventListener('click',()=>this.setView(b.dataset.interiorView)));
-  document.querySelectorAll('[data-interior-step]').forEach(b=>b.addEventListener('click',()=>{if(this.mode==='orbit'){this.camera.position.addScaledVector(this.camera.getWorldDirection(V()),Number(b.dataset.interiorStep));}else this.move(Number(b.dataset.interiorStep),0);}));
  }
  refreshEnvironment(){const pmrem=new THREE.PMREMGenerator(this.renderer),environment=new RoomEnvironment();this.environment?.dispose();this.environment=pmrem.fromScene(environment,.045);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.30;environment.dispose();pmrem.dispose();}
  orient(){this.camera.quaternion.setFromEuler(this.euler.set(this.pitch,this.yaw,0));}
  syncAngles(){this.euler.setFromQuaternion(this.camera.quaternion,'YXZ');this.yaw=this.euler.y;this.pitch=this.euler.x;}
  resize(width,height){
   const v=viewpoints[this.current]||{fov:60,minHorizontalFov:56};this.camera.aspect=width/height;
-  const fit=v.minHorizontalFov?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(v.minHorizontalFov)/2)/this.camera.aspect)):0;
+  const horizontal=this.current==='overview'&&this.camera.aspect<.8?42:v.minHorizontalFov;
+  const fit=horizontal?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(horizontal)/2)/this.camera.aspect)):0;
   this.camera.fov=Math.max(v.fov,fit);this.camera.updateProjectionMatrix();
  }
  setView(id,instant=false){
-  const v=viewpoints[id];if(!v)return false;this.restoreGlass();this.returnView=null;document.body.classList.remove('in-terrarium');document.getElementById('terrariumControls').hidden=true;this.clearHover(true);this.keys.clear();this.current=id;this.mode=v.mode;Object.assign(this.controls,{minDistance:7,maxDistance:25,minPolarAngle:.15,maxPolarAngle:1.48});this.controls.enabled=this.mode==='orbit';this.controls.target.fromArray(v.target);for(const o of this.shell)o.visible=this.mode!=='orbit';
+  const v=viewpoints[id];if(!v)return false;this.controls.enableDamping=false;this.controls.update();this.controls.enableDamping=true;this.restoreGlass();this.returnView=null;document.body.classList.remove('in-terrarium');document.getElementById('terrariumControls').hidden=true;this.clearHover(true);this.keys.clear();this.current=id;this.mode=v.mode;Object.assign(this.controls,{minDistance:7,maxDistance:25,minPolarAngle:.15,maxPolarAngle:1.48});this.controls.enabled=this.mode==='orbit';this.controls.target.fromArray(v.target);for(const o of this.shell)o.visible=this.mode!=='orbit';
   // Presets cut between safe locations; we never fly through solid furniture.
   if(!instant&&!matchMedia('(prefers-reduced-motion:reduce)').matches)this.canvas.animate([{opacity:.45},{opacity:1}],{duration:400,easing:'ease-out'});
   this.camera.position.fromArray(v.position);this.camera.lookAt(...v.target);const r=this.canvas.getBoundingClientRect();this.resize(r.width||1,r.height||1);this.syncAngles();if(this.mode==='orbit')this.controls.update();this.lastProject=-1;
@@ -74,22 +79,26 @@ export class InteriorNavigation{
   if(this.mode==='orbit'||this.mode==='inspect')this.controls.update();else{this.move((Number(this.keys.has('KeyW'))-Number(this.keys.has('KeyS')))*dt*1.45,(Number(this.keys.has('KeyD'))-Number(this.keys.has('KeyA')))*dt*1.3);this.yaw+=(Number(this.keys.has('ArrowLeft'))-Number(this.keys.has('ArrowRight')))*dt;this.pitch=clamp(this.pitch+(Number(this.keys.has('ArrowUp'))-Number(this.keys.has('ArrowDown')))*dt,-1.25,1.25);this.orient();}
   this.scene.updateMatrixWorld();this.camera.updateMatrixWorld();if(time-this.lastProject>.09||this.lastProject<0){if(this.hoverPointer&&!this.dragging)this.hover(this.hoverPointer);this.lastProject=time;}
   const instant=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  for(const [id,g] of Object.entries(this.hoverGroups)){const goal=id===this.hovered?1.028:1;const value=instant?goal:THREE.MathUtils.damp(g.scale.x,goal,12,dt);g.scale.setScalar(Math.abs(value-goal)<.00001?goal:value);}
+  for(const [id,g] of Object.entries(this.hoverGroups)){
+   const on=id===this.hovered,goal=on?1.045:1,value=instant?goal:THREE.MathUtils.damp(g.scale.x,goal,12,dt);g.scale.setScalar(Math.abs(value-goal)<.00001?goal:value);
+   const u=g.userData.shimmer;if(u){u.uArchiveHover.value=instant?Number(on):THREE.MathUtils.damp(u.uArchiveHover.value,Number(on),10,dt);u.uArchiveStill.value=Number(instant);if(on&&!instant)u.uArchiveTime.value+=dt;else if(!on&&u.uArchiveHover.value<.001)u.uArchiveTime.value=0;}
+  }
  }
  visibleMeshes(){return this.meshes.filter(o=>o.visible);}
- hit(e){const r=this.canvas.getBoundingClientRect();this.pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);this.ray.setFromCamera(this.pointer,this.camera);this.ray.far=Infinity;return this.ray.intersectObjects([...this.visibleMeshes(),...this.pets.map(p=>p.mesh)],false)[0];}
+ hit(e){const r=this.canvas.getBoundingClientRect();this.pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);this.ray.setFromCamera(this.pointer,this.camera);this.ray.far=Infinity;const proxies=(this.hoverProxies[this.hovered]||[]).filter(p=>p.userData.source.visible),hit=this.ray.intersectObjects([...this.visibleMeshes(),...this.pets.map(p=>p.mesh),...proxies],false)[0];if(hit?.object.userData.source)hit.object=hit.object.userData.source;return hit;}
  pick(e){
   if(this.mode==='inspect')return;
   const hit=this.hit(e);if(!hit)return;
-  const pet=this.pets.find(p=>p.mesh===hit.object);if(pet){this.onPet(pet.id);return;}const id=hit.object.userData.hotspot;if(id)this.onSelect(id);
+  const pet=this.pets.find(p=>p.mesh===hit.object);if(pet){this.onPet(pet.id);return;}const id=hit.object.userData.hotspot;if(interactiveHotspots.has(id))this.onSelect(id);
  }
- hover(e){const hit=this.hit(e),id=hit?.object.userData.hoverGroup;this.hovered=this.hoverGroups[id]?id:null;this.canvas.style.cursor=hit&&(hit.object.userData.hotspot||this.pets.some(p=>p.mesh===hit.object))?'pointer':'grab';}
- clearHover(instant=false){this.hovered=null;this.hoverPointer=null;this.canvas.style.cursor='grab';if(instant)Object.values(this.hoverGroups).forEach(g=>g.scale.setScalar(1));}
+ hover(e){const hit=this.hit(e),id=hit?.object.userData.hoverGroup,pet=this.pets.find(p=>p.mesh===hit?.object),interactive=hit&&(interactiveHotspots.has(hit.object.userData.hotspot)||pet);this.hovered=interactive&&this.hoverGroups[id]?id:null;this.canvas.style.cursor=interactive?'pointer':'grab';const animal=pet?.id||(hit?.object.userData.hotspot==='frog'?'frog':null);if(animal){this.hoverAnimal=animal;window.UNDES_ANIMALS?.show(animal,{x:e.clientX,y:e.clientY});}else if(this.hoverAnimal){window.UNDES_ANIMALS?.leave(this.hoverAnimal);this.hoverAnimal=null;}}
+ clearHover(instant=false){this.hovered=null;this.hoverPointer=null;this.canvas.style.cursor='grab';if(this.hoverAnimal)window.UNDES_ANIMALS?.leave(this.hoverAnimal);this.hoverAnimal=null;if(instant)Object.values(this.hoverGroups).forEach(g=>{g.scale.setScalar(1);if(g.userData.shimmer){g.userData.shimmer.uArchiveHover.value=0;g.userData.shimmer.uArchiveTime.value=0;}});}
+ installHoverEffects(){installFurnitureShimmer(this.hoverGroups);}
  project(){} // Object selection is ray-based; no projected marker layer.
  select(id){this.selected=id;this.clearHover(true);}
  inspectEnclosure(){
   const eye=V(.85,1.72,.65),hits=[];
   for(let i=0;i<24;i++){const a=i*Math.PI/12;this.ray.set(eye,V(Math.sin(a),0,Math.cos(a)));const hit=this.ray.intersectObjects(this.visibleMeshes(),false)[0];hits.push({angle:i*15,distance:hit?.distance??null,object:hit?.object.name??null});}return hits;
  }
- get state(){return {view:this.current,mode:this.mode,position:this.camera.position.toArray(),direction:this.camera.getWorldDirection(V()).toArray(),fov:this.camera.fov,shellVisible:this.shell.every(o=>o.visible),safe:this.mode==='orbit'||this.mode==='inspect'||this.safe(this.camera.position),hovered:this.hovered,hoverScales:Object.fromEntries(Object.entries(this.hoverGroups).map(([id,g])=>[id,g.scale.x]))};}
+ get state(){return {view:this.current,mode:this.mode,position:this.camera.position.toArray(),direction:this.camera.getWorldDirection(V()).toArray(),fov:this.camera.fov,shellVisible:this.shell.every(o=>o.visible),safe:this.mode==='orbit'||this.mode==='inspect'||this.safe(this.camera.position),hovered:this.hovered,hoverScales:Object.fromEntries(Object.entries(this.hoverGroups).map(([id,g])=>[id,g.scale.x])),shimmer:Object.fromEntries(Object.entries(this.hoverGroups).map(([id,g])=>[id,{strength:g.userData.shimmer?.uArchiveHover.value||0,time:g.userData.shimmer?.uArchiveTime.value||0,meshes:g.children.length}]))};}
 }

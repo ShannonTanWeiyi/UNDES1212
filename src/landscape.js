@@ -9,7 +9,7 @@ import {group,mesh,box,cylinder,rod} from './geometry.js';
 export const WEATHER={
  morning:{name:'清晨',fog:0x526577,density:.00045,key:0xc5d2eb,power:.75,hemi:.27,ambient:0x8daccd,sun:[-.55,.7885,.275],exposure:.94,environment:.30,sky:.20,penumbra:6,mist:.60,snow:0},
  sunset:{name:'黄昏',fog:0xb4aca0,density:.0023,key:0xffc58d,power:3.4,hemi:.22,ambient:0xc5d1e2,sun:[.35,.23,-.908],exposure:1.19,environment:.52,sky:.84,penumbra:3.5,mist:.10,snow:0},
- sunny:{name:'晴日',fog:0xc3d8e4,density:.0007,key:0xffefd1,power:3.4,hemi:2.0,ambient:0xdceaff,sun:[.55,.185,-.814],exposure:1.20,environment:1.30,sky:1.0,penumbra:2,mist:0,snow:0},
+ sunny:{name:'秋日',fog:0xe5d7b2,density:.00085,key:0xffe3ac,power:3.4,hemi:1.65,ambient:0xffebbe,sun:[.55,.17,-.817],exposure:1.20,environment:1.05,sky:1.0,penumbra:2.5,mist:0,snow:0},
  snow:{name:'落雪',fog:0xc8d4df,density:.0014,key:0xe9f2ff,power:1.0,hemi:.28,ambient:0xd9e7f4,sun:[-.70,.3837,.602],exposure:1.22,environment:.58,sky:.93,penumbra:9,mist:0,snow:1}
 };
 const smooth=(a,b,v)=>T.MathUtils.smoothstep(v,a,b);
@@ -46,7 +46,21 @@ function texture(file,repeat,color=true){const t=new T.TextureLoader(loading).lo
 
 export function makeLandscape(parent){
  const root=group(parent);root.userData.animated=true;
- const snow={value:0},time={value:0},groundFlora=[];let selected='sunset';
+ const snow={value:0},autumn={value:0},time={value:0},groundFlora=[];let selected='sunset';
+ // Recolour the actual textured vegetation, retaining its luminance and detail.
+ // Shared uniforms make switching seasons reversible without rebuilding meshes.
+ function autumnSurface(mat,kind='grass',world='snowWorld'){
+  const compile=mat.onBeforeCompile,cacheKey=mat.customProgramCacheKey();
+  mat.onBeforeCompile=s=>{compile(s);s.uniforms.autumnAmount=autumn;s.fragmentShader='uniform float autumnAmount;\n'+s.fragmentShader;
+   s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float autumnLuma=dot(diffuseColor.rgb,vec3(.299,.587,.114));
+    float autumnPatch=fb(${world}.xz*.15);
+    vec3 autumnGold=mix(vec3(.72,.32,.025),vec3(1.,.67,.12),autumnPatch);
+    autumnGold*=clamp(${kind==='tree'?'sqrt(max(autumnLuma,0.))*1.5+.14':'autumnLuma*2.6+.065'},.025,.95);
+    diffuseColor.rgb=mix(diffuseColor.rgb,autumnGold,autumnAmount${kind==='ground'?'*(1.-smoothstep(36.,72.,snowWorld.y))':''});
+   `);
+  };mat.customProgramCacheKey=()=>cacheKey+'-autumn-r10-'+kind;return mat;
+ }
  const snowTexture=texture('snow-powder.jpg',1),snowNormal=texture('snow-powder-normal.jpg',600,false);
  const turf=texture('meadow-green.jpg',400),normal=texture('meadow-normal.jpg',400,false);
  const groundGeo=new T.PlaneGeometry(1200,1200,360,360);groundGeo.rotateX(-Math.PI/2);const gp=groundGeo.attributes.position,gc=[];
@@ -72,6 +86,7 @@ export function makeLandscape(parent){
  float snowCover=snowAmount*smoothstep(.20,.66,snowNormal.y)*mix(.94,1.,fb(snowWorld.xz*.16));
  diffuseColor.rgb=mix(diffuseColor.rgb,powderColor*vec3(.91,.96,1.),snowCover);
  #include <roughnessmap_fragment>`);};groundMat.customProgramCacheKey=()=> 'ground-ph-powder-snow-r5';
+ autumnSurface(groundMat,'ground');
  const ground=mesh(root,groundGeo,groundMat);ground.castShadow=false;
 
  // Bent, tapered blades with per-patch height/colour variation, not vertical spikes.
@@ -91,12 +106,13 @@ export function makeLandscape(parent){
  }
  const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(pv,3));gg.setAttribute('normal',new T.Float32BufferAttribute(nv,3));gg.setAttribute('uv',new T.Float32BufferAttribute(uv,2));gg.setAttribute('color',new T.Float32BufferAttribute(cv,3));
  const gm=plain(0xffffff,{vertexColors:true,side:T.DoubleSide,roughness:1});gm.onBeforeCompile=s=>{s.uniforms.windTime=time;s.uniforms.snowAmount=snow;s.vertexShader='uniform float windTime;varying vec3 bladeWorld;varying float bladeHeight;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbladeWorld=position;bladeHeight=uv.x;transformed.x+=uv.x*uv.x*sin(windTime*.75+position.x*.17+position.z*.19)*.075;');s.fragmentShader='uniform float snowAmount;varying vec3 bladeWorld;varying float bladeHeight;\n'+glsl+'\n'+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'));s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat settledSnow=snowAmount*smoothstep(.38,.67,fb(bladeWorld.xz*.3));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.78),settledSnow*mix(.55,.88,bladeHeight));');};
- const grass=mesh(root,gg,gm);grass.castShadow=false;
  const grassCompile=gm.onBeforeCompile;gm.onBeforeCompile=s=>{grassCompile(s);s.vertexShader='uniform float snowAmount;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('bladeWorld=position;','transformed.y-=uv.x*.29*snowAmount;bladeWorld=position;');s.fragmentShader=s.fragmentShader.replace('snowAmount*smoothstep(.38,.67,fb(bladeWorld.xz*.3))','snowAmount*.97');};gm.customProgramCacheKey=()=> 'short-snow-grass-r5';
+ autumnSurface(gm,'grass','bladeWorld');
+ const grass=mesh(root,gg,gm);grass.castShadow=false;
 
  // Crossed foliage cards are a distant LOD, rendered from the licensed full tree.
  // Near trees below use a real branch-and-needle mesh; the hills are 360° geometry.
- const treeMats=[0,1,2].map(i=>{const tex=new T.TextureLoader(loading).load('assets/nature/tree-'+i+'.png');tex.colorSpace=T.SRGBColorSpace;return plain(0xbcc3ad,{map:tex,alphaTest:.35,side:T.DoubleSide,roughness:1});});treeMats.forEach(m=>snowSurface(m,snow,{roof:true}));
+ const treeMats=[0,1,2].map(i=>{const tex=new T.TextureLoader(loading).load('assets/nature/tree-'+i+'.png');tex.colorSpace=T.SRGBColorSpace;return plain(0xbcc3ad,{map:tex,alphaTest:.35,side:T.DoubleSide,roughness:1});});treeMats.forEach(m=>autumnSurface(snowSurface(m,snow,{roof:true}),'tree'));
  const matrix=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),treePositions=[];
  for(let i=0;i<6500;i++){
   const a=random()*6.283,r=62+Math.sqrt(random())*365,x=Math.cos(a)*r,z=Math.sin(a)*r;
@@ -151,14 +167,31 @@ export function makeLandscape(parent){
   variants.forEach((v,idx)=>{
    const bounds=new T.Box3().setFromObject(v),height=bounds.max.y-bounds.min.y,center=bounds.getCenter(new T.Vector3());const selected=places.filter((_,i)=>i%variants.length===idx);
    v.traverse(o=>{if(!o.isMesh)return;const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);geo.translate(-center.x,-bounds.min.y,-center.z);geo.scale(1/height,1/height,1/height);
-    const mat=o.material.clone();mat.color.multiplyScalar(kind==='fir-trees'?.80:.62);mat.roughness=1;mat.metalness=0;mat.side=T.DoubleSide;if(cutout){mat.map=cutout;mat.alphaTest=.42;mat.transparent=false;mat.normalScale.set(.25,.25);}snowSurface(mat,snow,{roof:true});
+    const mat=o.material.clone();mat.color.multiplyScalar(kind==='fir-trees'?.80:.62);mat.roughness=1;mat.metalness=0;mat.side=T.DoubleSide;if(cutout){mat.map=cutout;mat.alphaTest=.42;mat.transparent=false;mat.normalScale.set(.25,.25);}autumnSurface(snowSurface(mat,snow,{roof:true}),kind==='fir-trees'?'tree':'grass');
     const instances=new T.InstancedMesh(geo,mat,selected.length);selected.forEach(([x,y,z,h,a],i)=>{q.setFromAxisAngle(up,a);matrix.compose(new T.Vector3(x,y,z),q,new T.Vector3(h,h,h));instances.setMatrixAt(i,matrix);instances.setColorAt(i,new T.Color().setScalar(.85+random()*.25));});instances.receiveShadow=true;instances.castShadow=false;instances.computeBoundingSphere();root.add(instances);if(kind==='meadow-clumps')groundFlora.push(instances);
    });
   });
  }));
+ // Thin, curved leaf silhouettes: real instanced geometry, not a screen overlay.
+ const leafShape=new T.Shape();leafShape.moveTo(0,-.55);leafShape.bezierCurveTo(-.12,-.25,-.48,-.02,-.24,.30);leafShape.quadraticCurveTo(-.10,.48,0,.62);leafShape.quadraticCurveTo(.10,.45,.29,.22);leafShape.bezierCurveTo(.47,-.08,.13,-.33,0,-.55);
+ const leafGeo=new T.ShapeGeometry(leafShape,5);const lp=leafGeo.attributes.position;for(let i=0;i<lp.count;i++)lp.setZ(i,.15*Math.sin(lp.getY(i)*4)+Math.abs(lp.getX(i))*.2);leafGeo.computeVertexNormals();
+ const leafMat=plain(0xffffff,{side:T.DoubleSide,roughness:.85}),leafGroup=group(root),leafDummy=new T.Object3D();
+ const fallingLeaves=new T.InstancedMesh(leafGeo,leafMat,160),fallenLeaves=new T.InstancedMesh(leafGeo,leafMat,460),leafSeeds=[];
+ fallingLeaves.instanceMatrix.setUsage(T.DynamicDrawUsage);fallingLeaves.frustumCulled=false;fallingLeaves.receiveShadow=true;fallenLeaves.receiveShadow=true;leafGroup.add(fallingLeaves,fallenLeaves);
+ const leafColors=[0xe0a324,0xc97b16,0xeec64e,0xa95816];
+ // A separate seed leaves the original terrain/tree/animal placement unchanged.
+ let leafSeed=20261210;const leafRandom=()=>{leafSeed=(Math.imul(1664525,leafSeed)+1013904223)>>>0;return leafSeed/4294967296;};
+ for(let i=0;i<fallingLeaves.count;i++){
+  const side=i%2?1:-1;leafSeeds.push({x:side*(7+leafRandom()*22),z:-21+leafRandom()*45,h:leafRandom()*18,phase:leafRandom()*Math.PI*2,speed:.6+leafRandom()*.6,size:.14+leafRandom()*.20});fallingLeaves.setColorAt(i,new T.Color(leafColors[i%leafColors.length]));
+ }
+ for(let i=0;i<fallenLeaves.count;i++){
+  const a=leafRandom()*Math.PI*2,r=5+leafRandom()*28,x=Math.cos(a)*r,z=Math.sin(a)*r;leafDummy.position.set(x,terrainHeight(x,z)+.07,z);leafDummy.rotation.set(-Math.PI/2,leafRandom()*.3,leafRandom()*Math.PI*2);leafDummy.scale.setScalar(.15+leafRandom()*.17);leafDummy.updateMatrix();fallenLeaves.setMatrixAt(i,leafDummy.matrix);fallenLeaves.setColorAt(i,new T.Color(leafColors[i%leafColors.length]));
+ }fallenLeaves.computeBoundingSphere();
+ function updateLeaves(t){leafSeeds.forEach((s,i)=>{const phase=t*.8+s.phase,y=(s.h-t*s.speed)%18;leafDummy.position.set(s.x+Math.sin(phase*.7)*2.4,terrainHeight(s.x,s.z)+.3+(y+18)%18,s.z+Math.sin(phase*.45)*1.6);leafDummy.rotation.set(Math.sin(phase)*.75,phase*.8,Math.cos(phase*.63)*.7);leafDummy.scale.setScalar(s.size);leafDummy.updateMatrix();fallingLeaves.setMatrixAt(i,leafDummy.matrix);});fallingLeaves.instanceMatrix.needsUpdate=true;}
+ updateLeaves(0);
  const ready=Promise.all([faunaReady,floraReady]);
- function setWeather(id){selected=id;snow.value=WEATHER[id].snow;herd.visible=id==='sunset';mistAmount.value=WEATHER[id].mist;mists.forEach(o=>o.material.uniforms.tint.value.set(...(id==='morning'?[.29,.38,.47]:[.84,.89,.90])));groundMat.normalMap=id==='snow'?snowNormal:normal;groundMat.normalScale.setScalar(id==='snow'?.26:.65);groundFlora.forEach(o=>o.visible=id!=='snow');sunDisc.visible=sunGlow.visible=id==='sunny';sunDisc.position.set(...WEATHER[id].sun).normalize().multiplyScalar(620);sunGlow.position.copy(sunDisc.position);water.material.uniforms.sunColor.value.set(WEATHER[id].key).multiplyScalar(id==='sunny'?2.0:id==='sunset'?1.1:.4);water.material.uniforms.sunDirection.value.set(...WEATHER[id].sun).normalize();water.material.uniforms.waterColor.value.set(id==='snow'?0x526877:id==='sunset'?0x454a41:0x314c48);water.material.uniforms.distortionScale.value=id==='sunny'?.22:id==='snow'?.08:.14;}
- function update(t,camera){time.value=t;water.material.uniforms.time.value=t*.23;smoke.forEach((s,i)=>{const f=(t*.13+i/12)%1;s.position.set(.12+f*f*1.8,2.48+f*3.5,Math.sin(f*4+i)*.15);s.scale.setScalar(.28+f*1.8);s.material.opacity=Math.sin(f*Math.PI)*.12;});for(const a of animals){if(a.head&&a.kind!=='horse'){a.head.quaternion.copy(a.rest);a.head.rotateX(.18+Math.sin(t*.45+a.phase)*.08);}}if(camera)flakes.position.set(camera.position.x,Math.max(0,camera.position.y-12),camera.position.z);}
+ function setWeather(id){selected=id;snow.value=WEATHER[id].snow;autumn.value=id==='sunny'?1:0;leafGroup.visible=id==='sunny';herd.visible=id==='sunset';mistAmount.value=WEATHER[id].mist;mists.forEach(o=>o.material.uniforms.tint.value.set(...(id==='morning'?[.29,.38,.47]:[.84,.89,.90])));groundMat.normalMap=id==='snow'?snowNormal:normal;groundMat.normalScale.setScalar(id==='snow'?.26:.65);groundFlora.forEach(o=>o.visible=id!=='snow');sunDisc.visible=sunGlow.visible=id==='sunny';sunDisc.position.set(...WEATHER[id].sun).normalize().multiplyScalar(620);sunGlow.position.copy(sunDisc.position);water.material.uniforms.sunColor.value.set(WEATHER[id].key).multiplyScalar(id==='sunny'?2.0:id==='sunset'?1.1:.4);water.material.uniforms.sunDirection.value.set(...WEATHER[id].sun).normalize();water.material.uniforms.waterColor.value.set(id==='snow'?0x526877:id==='sunset'?0x454a41:id==='sunny'?0x485340:0x314c48);water.material.uniforms.distortionScale.value=id==='sunny'?.22:id==='snow'?.08:.14;}
+ function update(t,camera){time.value=t;water.material.uniforms.time.value=t*.23;if(leafGroup.visible)updateLeaves(t);smoke.forEach((s,i)=>{const f=(t*.13+i/12)%1;s.position.set(.12+f*f*1.8,2.48+f*3.5,Math.sin(f*4+i)*.15);s.scale.setScalar(.28+f*1.8);s.material.opacity=Math.sin(f*Math.PI)*.12;});for(const a of animals){if(a.head&&a.kind!=='horse'){a.head.quaternion.copy(a.rest);a.head.rotateX(.18+Math.sin(t*.45+a.phase)*.08);}}if(camera)flakes.position.set(camera.position.x,Math.max(0,camera.position.y-12),camera.position.z);}
  setWeather(selected);
- return {root,snow,water,ground,ready,setWeather,update,get state(){return {weather:selected,animalsLoaded,trees:treePositions.length,fullTerrain:true,mistLakeOnly:true,mistHeight:[-.3,1.02],sunVisible:sunDisc.visible,sunPosition:sunDisc.position.toArray(),snowParticles:4800,snowMaterial:selected==='snow'?'Poly Haven Snow 02':'meadow',environmentTime:time.value};}};
+ return {root,snow,water,ground,ready,setWeather,update,get state(){return {weather:selected,animalsLoaded,trees:treePositions.length,fullTerrain:true,mistLakeOnly:true,mistHeight:[-.3,1.02],sunVisible:sunDisc.visible,sunPosition:sunDisc.position.toArray(),autumn:autumn.value,fallingLeaves:leafGroup.visible?fallingLeaves.count:0,fallenLeaves:leafGroup.visible?fallenLeaves.count:0,leafSample:leafGroup.visible?Array.from(fallingLeaves.instanceMatrix.array.slice(12,15)):null,snowParticles:4800,snowMaterial:selected==='snow'?'Poly Haven Snow 02':'meadow',environmentTime:time.value};}};
 }

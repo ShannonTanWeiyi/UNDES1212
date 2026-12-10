@@ -2,7 +2,7 @@
   "name": "undes-lakeside-720",
   "private": true,
   "version": "0.1.0",
-  "scripts": {"build": "node build.cjs && node build-interior.cjs", "build:interior": "node build-interior.cjs"},
-  "dependencies": {"three": "0.187.0"},
+  "scripts": {"build": "node build.cjs && node build-interior.cjs && node build-portfolio.cjs", "build:interior": "node build-interior.cjs", "build:portfolio":"node build-portfolio.cjs"},
+  "dependencies": {"motion":"12.23.26", "three": "0.187.0", "react":"19.3.1", "react-dom":"19.3.1", "ogl":"^1.0.11", "@use-gesture/react":"^10.2.27", "@hugeicons/react":"^1.1.10", "@hugeicons/core-free-icons":"^4.3.3"},
   "devDependencies": {"esbuild": "0.27.1"}
 }

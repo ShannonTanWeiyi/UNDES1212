@@ -2,20 +2,21 @@
   'use strict';
   const $=id=>document.getElementById(id),data=window.UNDES_CONTENT,layout=window.UNDES_LAYOUT;
   const mobile=matchMedia('(max-width:900px)');
-  let active=null,lastFocus=null,loaded=false,toastTimer,musicOn=false,song=null,musicPending=false;
+  let active=null,loaded=false,toastTimer,musicOn=false,song=null,musicPending=false;
   const records=window.UNDES_RECORDS;let record=records.find(r=>r.id==='long-season'),audioTicket=0,recordTrigger=null;
   let portfolioCollection=null,portfolioPhoto=0,portfolioTrigger=null;
-  let world='exterior',weather='sunset',exteriorLoaded=false,weatherRequest=0,requestedWeather='sunset';
-  const weatherNames={morning:'清晨',sunset:'黄昏',sunny:'晴日',snow:'落雪'};
+  let world='exterior',weather='sunset',exteriorLoaded=false,weatherRequest=0,requestedWeather='sunset',entryOverview=false;
+  const weatherNames={morning:'清晨',sunset:'黄昏',sunny:'秋日',snow:'落雪'};
   document.documentElement.style.setProperty('--scene-ratio',layout.ratio);
   function setWorld(next){
-    if(next===world)return;if($('portfolioDialog').open)$('portfolioDialog').close();if($('recordsDialog').open)$('recordsDialog').close();closeIndex();closeDetail(false);
+    if(next===world)return;window.UNDES_PORTFOLIO_UI?.close();if($('portfolioDialog').open)$('portfolioDialog').close();if($('recordsDialog').open)$('recordsDialog').close();window.UNDES_ANIMALS?.hide();
     if(next==='exterior'){stopMusic();window.UNDES_INTERIOR?.leaveTerrarium();}
     world=next;document.body.dataset.world=world;
     $('exteriorSection').hidden=world!=='exterior';$('interiorSection').hidden=world!=='interior';
-    $('menuButton').hidden=world!=='interior';$('backToExterior').hidden=world!=='interior';
+    $('backToExterior').hidden=world!=='interior';
     window.UNDES_3D?.setActive(world==='exterior');
-    window.UNDES_INTERIOR?.setActive(world==='interior');
+    entryOverview=world==='interior';window.UNDES_INTERIOR?.setActive(world==='interior');
+    if(entryOverview&&window.UNDES_INTERIOR?.state.ready){window.UNDES_INTERIOR.setView('overview');entryOverview=false;}
     requestAnimationFrame(()=>{if(world==='exterior')$('exteriorCanvas').focus({preventScroll:true});else $('interiorCanvas').focus({preventScroll:true});});
   }
   async function applyWeather(id){
@@ -40,10 +41,6 @@
   applyWeather(initialWeather);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  data.forEach(item=>{
-    const entry=document.createElement('button');entry.disabled=true;entry.innerHTML=`<span>${item.number}</span>${escape(item.short)}<span aria-hidden="true">↗</span>`;
-    entry.addEventListener('click',()=>{closeIndex();selectObject(item.id,$('menuButton'));});$('indexList').appendChild(entry);
-  });
 
   function renderPortfolio(){
     const collection=window.UNDES_PORTFOLIO[portfolioCollection];
@@ -67,7 +64,8 @@
   }
   function openPortfolio(id,trigger){
     if(!window.UNDES_PORTFOLIO?.[id])return;
-    closeDetail(false);portfolioCollection=id;portfolioPhoto=0;portfolioTrigger=trigger?.getClientRects().length?trigger:$('interiorCanvas');renderPortfolio();
+    if(window.UNDES_PORTFOLIO[id].mode&&window.UNDES_PORTFOLIO_UI){window.UNDES_ANIMALS?.hide();portfolioCollection=id;portfolioTrigger=trigger?.getClientRects().length?trigger:$('interiorCanvas');window.UNDES_PORTFOLIO_UI.open(id,{trigger:portfolioTrigger,onClose:()=>{portfolioCollection=null;}});return;}
+    window.UNDES_ANIMALS?.hide();portfolioCollection=id;portfolioPhoto=0;portfolioTrigger=trigger?.getClientRects().length?trigger:$('interiorCanvas');renderPortfolio();
     $('portfolioDialog').showModal();$('closePortfolio').focus();
   }
   $('closePortfolio').addEventListener('click',()=>$('portfolioDialog').close());
@@ -82,82 +80,20 @@
   $('portfolioImage').addEventListener('error',()=>{$('portfolioImage').hidden=true;$('portfolioImageError').hidden=false;});
 
   function announce(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2600);}
-  function closeIndex(focus=false){$('indexPanel').hidden=true;$('menuButton').setAttribute('aria-expanded','false');if(focus)$('menuButton').focus();}
-  function setModalMode(){
-    const modal=!!active&&mobile.matches;$('detailPanel').setAttribute('aria-modal',String(modal));
-    $('main').inert=modal;$('siteHeader').inert=modal;
-  }
   function updateAudioLabels(){
     const label=(musicOn?'暂停 ':'播放 ')+record.title+' 官方试听';
     $('audioButton').setAttribute('aria-pressed',String(musicOn));$('audioButton').setAttribute('aria-label',label);$('audioButton').title=label;
     $('audioButton').querySelector('use').setAttribute('href',musicOn?'#i-sound':'#i-mute');
     const a=$('panelAudio');if(a){a.disabled=musicPending||!record.preview;a.setAttribute('aria-pressed',String(musicOn));a.innerHTML=`<span>${musicPending?'正在连接官方试听…':escape(label)}</span><svg><use href="${musicOn?'#i-sound':'#i-mute'}"/></svg>`;}
     $('recordPlay').disabled=!record.preview||musicPending;$('recordPlay').setAttribute('aria-pressed',String(musicOn));$('recordPlay').textContent=!record.preview?'播放源待补充':musicPending?'正在连接官方试听…':musicOn?'暂停试听':'播放官方试听';
+    window.dispatchEvent(new CustomEvent('undes:audio-state'));
   }
-  function extraContent(item,petId){
-    $('detailExtra').replaceChildren();
-    if(item.portfolio){
-      const b=document.createElement('button');b.className='detail-action';b.id='openPortfolio';
-      b.innerHTML='<span>查看作品集</span><svg aria-hidden="true"><use href="#i-arrow"/></svg>';
-      b.addEventListener('click',()=>openPortfolio(item.portfolio,b));$('detailExtra').appendChild(b);
-    }
-    if(item.kind==='sound'){
-      const b=document.createElement('button');b.id='panelAudio';b.className='detail-action';b.addEventListener('click',toggleMusic);$('detailExtra').appendChild(b);updateAudioLabels();
-      const choose=document.createElement('button');choose.className='detail-action';choose.textContent='更换唱片 · 5 张收藏';choose.addEventListener('click',()=>openRecords(choose));$('detailExtra').append(choose);
-      const note=document.createElement('p');note.className='pet-note';note.textContent=record.artist+' — '+record.title+'。仅官方试听片段，非完整曲目。';$('detailExtra').append(note);
-    }
-    if(item.kind==='light'){
-      const choices=document.createElement('div');choices.className='pet-actions lamp-options';choices.setAttribute('aria-label','煤油灯、星星灯和台灯统一开关');
-      for(const [on,label] of [[true,'全部开灯 · 暖光'],[false,'全部关灯']]){const b=document.createElement('button');b.textContent=label;b.dataset.starLight=String(on);b.setAttribute('aria-pressed',String(window.UNDES_INTERIOR?.state.lightsOn===on));b.addEventListener('click',()=>{window.UNDES_INTERIOR.setLights(on);updateLampControls();});choices.appendChild(b);}
-      $('detailExtra').appendChild(choices);
-    }
-    if(item.kind==='frog'){
-      const live=document.createElement('div');live.id='frogLiveState';live.className='frog-state';live.setAttribute('role','status');$('detailExtra').append(live);updateFrogStatus();
-      const enter=document.createElement('button');enter.className='detail-action';enter.textContent='进入树蛙盒 · 喂一只苍蝇';enter.addEventListener('click',enterTerrarium);$('detailExtra').append(enter);
-    }
-    if(item.kind==='companions'&&window.UNDES_PETS[petId]){
-      const note=document.createElement('p');note.className='pet-note';note.id='petNote';
-      const actions=document.createElement('div');actions.className='pet-actions';actions.setAttribute('aria-label','选择动物动作');
-      const live=document.createElement('p');live.className='pet-live-state';live.id='petLiveState';live.setAttribute('role','status');
-      function choose(id){
-        const pet=window.UNDES_PETS[id];window.UNDES_INTERIOR?.select(id);
-        $('detailTitle').textContent=pet.name;$('detailSubtitle').textContent=id==='tabby'?'狸花猫':'橘猫';$('detailDescription').textContent='';
-        $('detailImage').src=pet.image;$('detailImage').alt=pet.name+'的模型细节';note.textContent=pet.note;actions.replaceChildren();
-        for(const [action,label] of Object.entries({auto:'自由活动',walk:'散步',stand:'站立',...(id==='orange'?{sit:'坐下',groom:'舔毛'}:{}),...(id==='horse'?{}:{lie:'趴下',sleep:'睡觉'})})){
-          const b=document.createElement('button');b.dataset.action=action;b.textContent=label;b.setAttribute('aria-pressed','false');
-          b.addEventListener('click',()=>{if(window.UNDES_INTERIOR.command(id,action)&&action==='walk'&&window.UNDES_INTERIOR.state.paused)announce('动物活动已暂停，点击右下角继续按钮即可散步。');});actions.appendChild(b);
-        }
-        const cuddle=document.createElement('button');cuddle.className='detail-action';cuddle.dataset.cuddle=id;cuddle.textContent='贴贴 · 看我们的照片';cuddle.addEventListener('click',()=>openPortfolio(id,$('interiorCanvas')));actions.appendChild(cuddle);
-        updatePetControls();
-      }
-      $('detailExtra').append(actions,live,note);choose(petId);
-    }
-  }
-  function updateLampControls(){document.querySelectorAll('[data-star-light]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.starLight==='true')===window.UNDES_INTERIOR?.state.starLight)));}
-  function updateFrogStatus(){
-    const el=$('frogLiveState'),s=window.UNDES_INTERIOR?.state.frog;
-    const names={rest:'在攀爬木上休息',alert:'抬头观察',feeding:'发现苍蝇，准备捕食…',satisfied:'吃到了，正在吞咽'};
-    $('terrariumStatus').textContent=s?.available?(names[s.mode]||names.rest)+(s.meals?' · 已喂 '+s.meals+' 只':''):'正在载入树蛙';$('feedFrog').disabled=!s?.canFeed;
-    if(!el)return;
-    if(!s?.available){el.textContent='树蛙模型正在载入…';return;}
-    el.innerHTML=`<p class="frog-simulation">场景模拟 · 非真实监测</p><dl><div><dt>活动</dt><dd>${s.mode==='alert'?'抬头观察':'安静休息'}${s.paused?' · 动态已暂停':''}</dd></div><div><dt>位置</dt><dd>攀爬木上</dd></div><div><dt>温湿度</dt><dd>未接入传感器</dd></div></dl>`;
-  }
-  window.addEventListener('undes:frog-state',updateFrogStatus);
-  window.addEventListener('undes:lights-state',()=>requestAnimationFrame(updateLampControls));
-  function updatePetControls(){
-    const s=window.UNDES_INTERIOR?.state,live=$('petLiveState');if(!live||!s)return;
-    const p=s.pets.find(p=>p.id===s.selected),names={walk:'散步',stand:'站立',lie:'趴下',sleep:'睡觉',sit:'坐下',groom:'舔毛'};
-    document.querySelectorAll('#detailExtra [data-action]').forEach(b=>{b.disabled=!s.ready;b.setAttribute('aria-pressed',String(p&&(p.auto?b.dataset.action==='auto':b.dataset.action===p.mode)));});
-    live.textContent=!s.ready?'正在加载三维动物…':`${window.UNDES_PETS[s.selected].name} · ${p.auto?'自由活动 / ':''}${names[p.mode]}${s.paused?' · 已暂停':''}`;
-  }
-  window.addEventListener('undes:pets-state',updatePetControls);
-  window.addEventListener('undes:select-pet',e=>openDetail('companions',$('interiorCanvas'),e.detail));
   function selectObject(id,trigger=$('interiorCanvas')){
-    if(['computer','camera','resume','saddle','rack'].includes(id)){openPortfolio(id,trigger);return;}
+    if(['computer','camera','largeCamera','alcohol','resume','saddle','rack','sculpture','tabby','orange'].includes(id)){openPortfolio(id,trigger);return;}
     if(id==='records'||id==='atmosphere'){openRecords(trigger);return;}
-    if(id==='frog'){enterTerrarium();return;}
+    if(id==='frog'){window.UNDES_ANIMALS?.show('frog',{pinned:true});return;}
     if(id==='lantern'||id==='star'){const on=!window.UNDES_INTERIOR.state.lightsOn;window.UNDES_INTERIOR.setLights(on);announce(on?'煤油灯、星星灯和台灯已全部开启':'三盏灯已全部关闭');return;}
-    openDetail(id,trigger);
+    if(id==='companions')window.UNDES_ANIMALS?.show('orange',{pinned:true});
   }
   window.addEventListener('undes:select-object',e=>selectObject(e.detail));
   function renderRecords(){
@@ -167,51 +103,18 @@
     $('recordService').hidden=!record.page;if(record.page)$('recordService').href=record.page;else $('recordService').removeAttribute('href');
     updateAudioLabels();
   }
-  function openRecords(trigger){closeDetail(false);closeIndex();recordTrigger=trigger?.getClientRects().length?trigger:$('interiorCanvas');renderRecords();$('recordStatus').textContent='';$('recordsDialog').showModal();$('closeRecords').focus();}
+  function openRecords(trigger){window.UNDES_ANIMALS?.hide();recordTrigger=trigger?.getClientRects().length?trigger:$('interiorCanvas');renderRecords();$('recordStatus').textContent='';if(window.UNDES_PORTFOLIO_UI){window.UNDES_PORTFOLIO_UI.open('records',{trigger:recordTrigger});return;}$('recordsDialog').showModal();$('closeRecords').focus();}
   $('recordPlay').addEventListener('click',toggleMusic);
   $('closeRecords').addEventListener('click',()=>$('recordsDialog').close());
   $('recordsDialog').addEventListener('close',()=>recordTrigger?.focus({preventScroll:true}));
   $('recordsDialog').addEventListener('click',e=>{if(e.target===$('recordsDialog'))$('recordsDialog').close();});
   $('recordsDialog').addEventListener('keydown',e=>e.stopPropagation());
-  function enterTerrarium(){closeDetail(false);closeIndex();if(window.UNDES_INTERIOR?.enterTerrarium()){updateFrogStatus();$('feedFrog').focus({preventScroll:true});}}
-  function leaveTerrarium(){window.UNDES_INTERIOR?.leaveTerrarium();$('interiorCanvas').focus({preventScroll:true});}
-  $('feedFrog').addEventListener('click',()=>{window.UNDES_INTERIOR?.feedFrog();updateFrogStatus();});$('leaveTerrarium').addEventListener('click',leaveTerrarium);
-  function openDetail(id,trigger,petId){
-    if(!loaded||world!=='interior')return;
-    const item=data.find(x=>x.id===id);if(!item)return;
-    lastFocus=trigger||lastFocus||$('interiorCanvas');active=id;closeIndex();
-    $('detailIndex').textContent=`${item.number} / 空间里的日常`;$('detailTitle').textContent=item.title;$('detailSubtitle').textContent=item.subtitle;
-    $('detailImage').src=item.image+'?v='+encodeURIComponent(document.documentElement.dataset.assetVersion||'');$('detailImage').alt=item.imageAlt;$('detailDescription').textContent=item.description;
-    $('detailImage').closest('figure').hidden=item.kind==='light';
-    $('collectionNote').innerHTML=`<strong>${escape(item.collection)}</strong>${escape(item.note)}`;
-    $('detailCounter').textContent=`${item.number} / ${String(data.length).padStart(2,'0')}`;extraContent(item,petId);
-    window.UNDES_INTERIOR?.selectObject(id);
-    $('detailPanel').hidden=false;document.body.classList.add('has-detail');setModalMode();
-    $('detailPanel').querySelector('.detail-content').scrollTop=0;
-    requestAnimationFrame(()=>$('detailTitle').focus({preventScroll:true}));
-  }
-  function closeDetail(restore=true){
-    window.UNDES_INTERIOR?.selectObject(null);
-    const wasOpen=!!active;active=null;$('detailPanel').hidden=true;document.body.classList.remove('has-detail');setModalMode();
-    if(restore&&wasOpen&&lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
-  }
-  function reset(){closeIndex();closeDetail(false);window.UNDES_INTERIOR?.reset();$('interiorCanvas').focus({preventScroll:true});announce('已回到中央机位');}
-  $('menuButton').addEventListener('click',()=>{const open=$('indexPanel').hidden;closeDetail(false);$('indexPanel').hidden=!open;$('menuButton').setAttribute('aria-expanded',String(open));if(open)$('indexList').querySelector('button').focus();});
-  $('closeIndex').addEventListener('click',()=>closeIndex(true));$('closeDetail').addEventListener('click',()=>closeDetail());
+  function reset(){window.UNDES_ANIMALS?.hide();window.UNDES_INTERIOR?.reset();$('interiorCanvas').focus({preventScroll:true});announce('已回到中央机位');}
+  window.addEventListener('undes:select-pet',e=>window.UNDES_ANIMALS?.show(e.detail,{pinned:true}));
+  window.addEventListener('undes:pet-actions',e=>window.UNDES_ANIMALS?.show(e.detail,{pinned:true}));
   $('exploreButton').addEventListener('click',()=>{window.UNDES_INTERIOR?.setView('center');$('interiorCanvas').focus({preventScroll:true});});
-  $('nextObject').addEventListener('click',()=>{const i=data.findIndex(x=>x.id===active);selectObject(data[(i+1)%data.length].id);});
   $('resetButton').addEventListener('click',reset);$('homeLink').addEventListener('click',e=>{e.preventDefault();if(world==='interior')setWorld('exterior');else{window.UNDES_3D?.reset();$('exteriorCanvas').focus({preventScroll:true});}});
-  document.addEventListener('pointerdown',e=>{if(!$('indexPanel').hidden&&!$('indexPanel').contains(e.target)&&!$('menuButton').contains(e.target))closeIndex();});
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){if(active)closeDetail();else if(!$('indexPanel').hidden)closeIndex(true);else if(document.body.classList.contains('in-terrarium'))leaveTerrarium();}
-    if(e.key==='Tab'&&active&&mobile.matches){
-      const focusable=[...$('detailPanel').querySelectorAll('button:not([disabled]),a[href]')].filter(el=>el.getClientRects().length),first=focusable[0],last=focusable.at(-1);
-      if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('detailTitle'))){e.preventDefault();last.focus();}
-      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
-    }
-  });
-  mobile.addEventListener('change',setModalMode);
-
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&document.body.classList.contains('in-terrarium')){window.UNDES_INTERIOR?.leaveTerrarium();$('interiorCanvas').focus({preventScroll:true});}});
   function stopMusic(){audioTicket++;song?.pause();musicOn=false;musicPending=false;updateAudioLabels();}
   async function toggleMusic(){
     if(musicOn||musicPending){stopMusic();return;}
@@ -224,12 +127,14 @@
   }
   $('audioButton').addEventListener('click',()=>{if(musicOn||musicPending)stopMusic();else openRecords($('audioButton'));});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();});
+  window.UNDES_AUDIO={get state(){return {record,playing:musicOn,pending:musicPending,status:$('recordStatus').textContent};},select(id){const next=records.find(r=>r.id===id);if(!next||next===record)return;stopMusic();song=null;record=next;window.UNDES_INTERIOR?.setRecord(record);renderRecords();$('recordStatus').textContent=record.preview?'已换上唱片，点击播放试听。':'播放源待补充。';updateAudioLabels();},stop:stopMusic,toggle:toggleMusic};
+  new MutationObserver(()=>window.dispatchEvent(new CustomEvent('undes:audio-state'))).observe($('recordStatus'),{childList:true,characterData:true,subtree:true});
 
-  function onReady(){loaded=true;document.body.classList.add('ready');$('sceneFrame').setAttribute('aria-busy','false');$('loading').hidden=true;$('loadError').hidden=true;$('exploreButton').disabled=false;$('indexList').querySelectorAll('button').forEach(b=>b.disabled=false);document.querySelectorAll('[data-interior-view],[data-interior-step]').forEach(b=>b.disabled=false);}
-  function onError(){loaded=false;document.body.classList.remove('ready');$('loading').hidden=true;$('loadError').hidden=false;$('exploreButton').disabled=true;$('indexList').querySelectorAll('button').forEach(b=>b.disabled=true);document.querySelectorAll('[data-interior-view],[data-interior-step]').forEach(b=>b.disabled=true);$('sceneFrame').setAttribute('aria-busy','false');}
+  function onReady(){loaded=true;document.body.classList.add('ready');$('sceneFrame').setAttribute('aria-busy','false');$('loading').hidden=true;$('loadError').hidden=true;$('exploreButton').disabled=false;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=false);}
+  function onError(){loaded=false;document.body.classList.remove('ready');$('loading').hidden=true;$('loadError').hidden=false;$('exploreButton').disabled=true;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=true);$('sceneFrame').setAttribute('aria-busy','false');}
   window.addEventListener('undes:interior-ready',onReady);window.addEventListener('undes:interior-error',onError);
-  document.querySelectorAll('[data-interior-view],[data-interior-step]').forEach(b=>b.disabled=true);
+  document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=true);
   $('retryButton').addEventListener('click',()=>location.reload());
-  window.addEventListener('undes:interior-ready',()=>window.UNDES_INTERIOR?.setRecord(record));
+  window.addEventListener('undes:interior-ready',()=>{window.UNDES_INTERIOR?.setRecord(record);if(world==='interior'&&entryOverview){window.UNDES_INTERIOR?.setView('overview');entryOverview=false;}});
   window.__UNDES_EXHIBIT={get state(){return {loaded,exteriorLoaded,world,weather,active,musicOn,record:record.id,portfolio:portfolioCollection,mobile:mobile.matches,hotspots:0};}};
 })();

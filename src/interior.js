@@ -107,6 +107,7 @@ async function init(){
   for(const p of pets){p.mesh.castShadow=true;p.mesh.receiveShadow=true;}
   navigation=new InteriorNavigation({scene,renderer,room:room.scene,pets,onSelect:id=>window.dispatchEvent(new CustomEvent('undes:select-object',{detail:id})),onPet:id=>{selected=id;window.dispatchEvent(new CustomEvent('undes:select-pet',{detail:id}));}});camera=navigation.camera;
   atmosphere=new InteriorAtmosphere(scene,room.scene);atmosphere.setWeather(document.body.dataset.weather||'sunset');
+  navigation.installHoverEffects();
   frog=new InteriorFrog(room.scene);frog.update(0,paused);
   await renderer.compileAsync(scene,camera);
   ready=true;$('petsStatus').hidden=true;$('pausePets').disabled=false;$('interiorCanvas').setAttribute('aria-busy','false');new ResizeObserver(resize).observe($('sceneFrame'));resize();dispatch();play();
@@ -120,7 +121,7 @@ function command(id,action){const p=pets.find(x=>x.id===id);if(!p||!['auto','wal
  // Explicit pose selection works with reduced motion, without starting roaming.
  if(paused){p.blend=p.mode==='lie'||p.mode==='sleep'?1:0;p.sleep=p.mode==='sleep'?1:0;p.sit=p.mode==='sit'||p.mode==='groom'?1:0;p.groom=p.mode==='groom'?1:0;p.speed=0;p.gaitSpeed=0;positionPet(p,1);pose(p,0);draw();}
  dispatch();return true;}
-window.UNDES_INTERIOR={setActive(value){active=value;if(value&&!loading)loading=init();navigation?.keys.clear();if(value)resize();play();},setPaused(value){paused=value;play();dispatch();},command,select(id){selected=id;draw();dispatch();},setView(id){return navigation?.setView(id);},reset(){navigation?.setView('center');},selectObject(id){navigation?.select(id);},move(forward,side=0){return navigation?.move(forward,side);},get state(){return snapshot();},
+window.UNDES_INTERIOR={setActive(value){active=value;if(!value)navigation?.clearHover(true);if(value&&!loading)loading=init();navigation?.keys.clear();if(value)resize();play();},setPaused(value){paused=value;play();dispatch();},command,select(id){selected=id;draw();dispatch();},setView(id){return navigation?.setView(id);},reset(){navigation?.setView('center');},selectObject(id){navigation?.select(id);},move(forward,side=0){return navigation?.move(forward,side);},get state(){return snapshot();},
  setWeather(id){const ok=atmosphere?.setWeather(id);if(ok)draw();return ok;},setRecord(record){const value=atmosphere?.setRecord(record);draw();return value;},setStarLight(on){const value=atmosphere?.setLights(on);draw();return value;},setLights(on){const value=atmosphere?.setLights(on);draw();return value;},
  enterTerrarium(){const ok=navigation?.enterTerrarium(frog);draw();return ok;},leaveTerrarium(){frog?.cancelFeed();const ok=navigation?.leaveTerrarium();draw();return ok;},feedFrog(){const ok=frog?.feed();draw();return ok;},
  // Diagnostics are read-only snapshots; useful when replacing a rig or route.

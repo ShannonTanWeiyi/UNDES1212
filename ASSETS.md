@@ -1,5 +1,11 @@
 # 素材与许可
 
+## 秋日与入口更新（2026-12-10，r10）
+
+秋日继续使用原有 CC0 天空、草地和树木素材，没有新增外部图片下载。实时材质按原贴图明暗转为金黄色，保留地表与树叶细节；暖阳与水面反光保持同向。飘叶和地面落叶为本项目生成的曲面几何，非照片、视频或平面背景。秋日内部配置键保持 sunny，避免破坏已有天气和窗景切换。
+
+工卡保留原透明人像，没有重绘、拉伸或修改人物身份；仅调整显示尺寸、交互与光泽。React Bits 原有许可及来源记录继续适用，未新增依赖。
+
 ## 灯光、天气与互动更新（2026-12-10，r5）
 
 - 新增 **Snow 02**，作者 Rob Tuytel，Poly Haven CC0。下载 1K Diffuse / OpenGL Normal，作为 `assets/nature/snow-powder.jpg` 与 `snow-powder-normal.jpg`。来源：`https://polyhaven.com/a/snow_02`；素材 API：`https://api.polyhaven.com/files/snow_02`。实际用于三维雪地，未把素材展示球或网页截图当作背景。
@@ -106,9 +112,33 @@ Three.js：MIT，见 `THREE-LICENSE.txt`。图标和页面代码为本项目制�
 - 新的唱机、书柜、树蛙详情图与室内加载预览来自本网页三维场景截图；不是摄影作品集内容。
 - 树蛙活动是网页模拟，无外部传感器或真实动物健康数据。唱机沿用原创合成音，不含商业唱片录音。
 
-# 当前补充：2026-12-10 · interactions-r6
+# 当前补充：2026-12-10 · portfolio-r7
 
-本节为当前版本说明；较早版本中关于合成音、固定视角和旧入口的记录仅为历史。
+- `assets/portfolio/portrait.jpg`：用户本轮提供的个人照片，原图为 `9ae6c4df331e1dec04a8bda79afc53.JPG`，1080×1620；仅在本地项目的个人档案入口展示，未上传第三方。
+- 大画幅构图参考用户提供的 `IMG_8773.jpg`：只参考中央取景框和两侧弧形卡片，未将截图或其中照片嵌入网站。
+- `src/components/CardSwap.tsx`：用户提供的 Bencho Card swap 源码适配，© 2026 Lorenzo Cabra，MIT。已于 2026-12-10 核对 `https://bencho.dev/licence`、`https://bencho.dev/blocks/card-swap` 的 MIT 标注与免费组件目录。完整通知见 BENCHO-LICENSE.txt。保留说明注释，替换样例图片，映射既有色彩变量，并补充键盘与减少动态支持。
+- React / React DOM 19.3.1：MIT，版权通知见 REACT-LICENSE.txt，生产代码本地打包。Three.js 沿用 0.187.0，没有另引 CDN 版本。
+- 弧形画廊和悬挂轨道由本项目根据用户提供的交互规格实现，使用现有 UNDES 内容。不使用 Ringside 的马戏团作品、Maison Verrel 的服装素材或它们的商品资料。
+- 新的待上传卡片与唱片导航封套均由界面代码绘制，明确标注待上传/非专辑封面，不是个人真实作品。无 AI 生成摄影替代品。
+
+# 2026-12-10 · portfolio-r8 素材补充
+
+- `assets/portfolio/portrait-cutout.png`：用户主动提供的已抠图全身人像，来源文件 `ElevenLabs_Background_removal.png`；426 × 920，含透明通道。原样复制，未重新生成人脸或服装，未对外上传。原始 `portrait.jpg` 保留。
+- 唱片封套改为正方形原创导航图形，仍明确标注“非原版专辑封面”；没有增加外部图片或音频下载。
+- 男装卫衣、短袖与长袖素材尚未制作或引入。用户同意备用图片处理，但本机未配置 API 密钥，因此没有发出图片生成请求、产生 API 费用或用虚构服装冒充品牌作品。
+
+# 2026-12-10 · portfolio-r9 交互与许可
+
+- CircularCarousel、FlexCarousel、DomeGallery、ProfileCard 来自用户指定的 React Bits JavaScript + CSS 组件，源代码通过官方 `https://reactbits.dev/r/组件名-JS-CSS` 注册表取回，保留组件实现并适配站点。Copyright (c) 2026 David Haz，MIT + Commons Clause，完整文本见 `REACT-BITS-LICENSE.md`。仅作为本网站的一部分使用，没有单独转售组件。
+- 接入调整：画廊暂停与卸载清理、WebGL2 不可用时列表回退、减少动态支持、键盘/焦点与分层返回、DomeGallery 全部通用类名隔离、照片展开与反向返回生命周期修复。所有默认外部示例图片都被实际项目数据或明确的待上传卡位替代，运行时不会请求组件默认图片。
+- 新增依赖：OGL 1.0.11、@use-gesture/react 10.3.1、@hugeicons/react 1.1.10、@hugeicons/core-free-icons 4.4.0，均本地打包。现有 React/ReactDOM/Three 版本不变。
+- Record Wall 为针对现有五张收藏编写的交互，没有引入参考示例的虚构人物、44张唱片、价格、收藏年份或合成音频。唱片录音仍由原配置中的服务商试听地址播放。
+- 个人详细页仅参考用户截图的灰白人像首屏、模块式排版和黑色下半页；使用用户既有透明人像，不复制参考中的人物、客户头像、业绩数字或品牌。装饰性镜头图形由 CSS 绘制，不作为摄影原作。
+- R9 没有生成或导入新的摄影/猫咪照片；待上传内容明确标记。没有改写 Blender 或 GLB 模型。
+
+# 上一版补充：2026-12-10 · interactions-r6
+
+本节为 r6 的补充记录；较早版本中关于合成音、固定视角和旧入口的描述仅为历史，当前交互以 README 与 r9 说明为准。
 
 - 啤酒瓶、透明杯、泡沫、炉门开口和内侧火光为本项目制作的三维几何。啤酒参考图仅用于观察瓶型和色彩，未直接贴进模型，也未复制参考照片中的商标。
 - 五张唱片选择使用原创色块排版占位，不是真实专辑封面。真实专辑封面尚未提供。
@@ -120,4 +150,12 @@ Three.js：MIT，见 `THREE-LICENSE.txt`。图标和页面代码为本项目制�
   - SummerWhisper 夏语《夏日游记》：未匹配到可确认的官方源，不用其他作者的同名录音替代。
 - 各入口中的个人作品、简历及任职内容均为空，等待用户提供，没有使用第三方图片充当个人作品。
 - 大胖橘继续使用已有 CC0 衍生模型，本轮仅新增程序姿态与接地计算；树蛙沿用原模型，新增实际嘴部附着点与捕食时间线。
+
+
+## R11 组件与生成效果（2026-12-10）
+
+- CircularGallery、JellyRadio 与 ProfileCard 按用户在本轮完整提供的 React Bits JavaScript + CSS 源码适配；保留 React Bits 的许可通知，许可文本见 REACT-BITS-LICENSE.md。
+- CircularGallery 使用本地作品/待上传卡位，不请求默认样例照片或外部字体。新增生命周期、错误列表回退及现有导航接口。
+- JellyRadio 的 Motion 依赖固定为 12.23.26，由 pnpm-lock.yaml 锁定传递依赖。本地打包；Motion 相关通知见 MOTION-LICENSES.txt。
+- 家具材质扫光、整组缩放、灯泡径向光晕为实时代码效果，不是下载素材。未改动模型文件或人像原图。
 

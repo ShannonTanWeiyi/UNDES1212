@@ -34,9 +34,11 @@ window.UNDES_CONTENT = [
   {id:'lantern',number:'08',title:'工作室的暖光',short:'煤油灯 · 总开关',subtitle:'三盏灯，同一个开关',image:'assets/detail-atmosphere.webp',imageAlt:'黄铜煤油灯',description:'煤油灯是工作室的灯光总开关。开灯时，星星与灯串、台灯和煤油灯一起亮起暖光；关灯时一起熄灭。',kind:'light',collection:'统一灯光开关',note:'自然光不受影响。煤炉的微弱炉火独立保留。'},
   {id:'frog',number:'09',title:'书柜里的小住客',short:'树蛙',subtitle:'透明盒子 · 攀爬木 · 绿色树蛙',image:'assets/detail-frog.webp',imageAlt:'三维树蛙盒里的绿色树蛙、树皮、苔藓与攀爬木',description:'点击树蛙盒，进入近景观察。可以投喂一只苍蝇，看它捕食，再返回刚才的工作室机位。',kind:'frog',collection:'场景模拟',note:'互动为网页动画，不代表真实动物的饲养建议或健康数据。'},
   {id:'computer',number:'10',title:'电商页面设计作品集',short:'电脑 · 电商设计',subtitle:'屏幕里的另一扇门',image:'assets/detail-computer.webp',imageAlt:'工作桌上的电脑',description:'点击电脑进入电商页面设计作品集。',portfolio:'computer',collection:'设计作品入口',note:'屏幕使用你提供的页面截图作为场景道具；完整项目与案例说明尚待上传。'},
-  {id:'resume',number:'11',title:'个人简历',short:'工牌 · 简历',portfolio:'resume'},
+  {id:'resume',number:'11',title:'个人档案与简历',short:'工牌 · 个人档案',portfolio:'resume'},
   {id:'saddle',number:'12',title:'马背摄影作品',short:'马鞍 · 马背摄影',portfolio:'saddle'},
-  {id:'records',number:'13',title:'选一张唱片',short:'LP 收藏',kind:'sound'}
+  {id:'records',number:'13',title:'选一张唱片',short:'LP 收藏',kind:'sound'},
+  {id:'alcohol',number:'14',title:'酒类海报作品集',short:'啤酒杯与啤酒树',portfolio:'alcohol'},
+  {id:'largeCamera',number:'15',title:'大画幅摄影作品集',short:'大画幅相机',portfolio:'largeCamera'}
 ];
 window.UNDES_PETS = {
   tabby:{name:'巴日',image:'assets/detail-tabby.webp',note:'在地毯附近自由活动，走累了就趴下休息。选择睡觉，可以看到身体放低和缓慢呼吸。'},
