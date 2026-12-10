@@ -10,7 +10,7 @@
   document.documentElement.style.setProperty('--scene-ratio',layout.ratio);
   function setWorld(next){
     if(next===world)return;window.UNDES_PORTFOLIO_UI?.close();if($('portfolioDialog').open)$('portfolioDialog').close();if($('recordsDialog').open)$('recordsDialog').close();window.UNDES_ANIMALS?.hide();
-    if(next==='exterior'){stopMusic();window.UNDES_INTERIOR?.leaveTerrarium();}
+    if(next==='exterior')window.UNDES_INTERIOR?.leaveTerrarium();
     world=next;document.body.dataset.world=world;
     $('exteriorSection').hidden=world!=='exterior';$('interiorSection').hidden=world!=='interior';
     $('backToExterior').hidden=world!=='interior';
@@ -79,59 +79,63 @@
   $('nextPhoto').addEventListener('click',()=>{portfolioPhoto++;renderPortfolio();});
   $('portfolioImage').addEventListener('error',()=>{$('portfolioImage').hidden=true;$('portfolioImageError').hidden=false;});
 
-  function announce(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2600);}
+  function announce(message,coinDeposit=false){const toast=$('toast');toast.textContent=message;toast.classList.toggle('coin-deposit',coinDeposit);toast.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),2600);}
   function updateAudioLabels(){
-    const label=(musicOn?'暂停 ':'播放 ')+record.title+' 官方试听';
-    $('audioButton').setAttribute('aria-pressed',String(musicOn));$('audioButton').setAttribute('aria-label',label);$('audioButton').title=label;
-    $('audioButton').querySelector('use').setAttribute('href',musicOn?'#i-sound':'#i-mute');
+    const label=(musicOn?'暂停 ':musicPending?'取消播放 ':'播放 ')+record.title+' 官方试听';
+    for(const button of [$('audioButton'),$('audioExterior')]){
+      button.setAttribute('aria-pressed',String(musicOn));button.setAttribute('aria-label',label);button.title=label;
+      button.querySelector('use').setAttribute('href',musicOn?'#i-sound':'#i-mute');
+    }
+    $('audioExterior').hidden=!song;
     const a=$('panelAudio');if(a){a.disabled=musicPending||!record.preview;a.setAttribute('aria-pressed',String(musicOn));a.innerHTML=`<span>${musicPending?'正在连接官方试听…':escape(label)}</span><svg><use href="${musicOn?'#i-sound':'#i-mute'}"/></svg>`;}
-    $('recordPlay').disabled=!record.preview||musicPending;$('recordPlay').setAttribute('aria-pressed',String(musicOn));$('recordPlay').textContent=!record.preview?'播放源待补充':musicPending?'正在连接官方试听…':musicOn?'暂停试听':'播放官方试听';
+    $('recordPlay').disabled=!record.preview||musicPending;$('recordPlay').setAttribute('aria-pressed',String(musicOn));$('recordPlay').textContent=!record.preview?'请前往音乐平台':musicPending?'正在连接官方试听…':musicOn?'暂停试听':'播放官方试听';
     window.dispatchEvent(new CustomEvent('undes:audio-state'));
   }
   function selectObject(id,trigger=$('interiorCanvas')){
     if(['computer','camera','largeCamera','alcohol','resume','saddle','rack','sculpture','tabby','orange'].includes(id)){openPortfolio(id,trigger);return;}
     if(id==='records'||id==='atmosphere'){openRecords(trigger);return;}
+    if(id==='coinBank'){const count=window.UNDES_INTERIOR?.depositCoin();if(count)announce('已投进 1 枚硬币 · 共 '+count+' 枚',true);return;}
     if(id==='frog'){window.UNDES_ANIMALS?.show('frog',{pinned:true});return;}
     if(id==='lantern'||id==='star'){const on=!window.UNDES_INTERIOR.state.lightsOn;window.UNDES_INTERIOR.setLights(on);announce(on?'煤油灯、星星灯和台灯已全部开启':'三盏灯已全部关闭');return;}
     if(id==='companions')window.UNDES_ANIMALS?.show('orange',{pinned:true});
   }
   window.addEventListener('undes:select-object',e=>selectObject(e.detail));
+  $('depositCoin').addEventListener('click',()=>selectObject('coinBank'));
   function renderRecords(){
     $('recordList').replaceChildren();
-    records.forEach((r,i)=>{const b=document.createElement('button');b.className='record-choice';b.dataset.record=r.id;b.setAttribute('aria-pressed',String(r.id===record.id));b.innerHTML=`<span class="record-sleeve" style="--record-color:${r.color}" aria-hidden="true"><span>${String(i+1).padStart(2,'0')}</span></span><span class="record-copy"><strong>${escape(r.title)}</strong><small>${escape(r.artist)}</small></span><span class="record-check" aria-hidden="true">${r.id===record.id?'✓':'+'}</span>`;b.addEventListener('click',()=>{stopMusic();song=null;record=r;window.UNDES_INTERIOR?.setRecord(r);renderRecords();$('recordList').querySelector(`[data-record="${r.id}"]`).focus();$('recordStatus').textContent='已换上 '+r.title+(r.preview?'，点击播放试听。':'，播放源待补充。');});$('recordList').append(b);});
+    records.forEach((r,i)=>{const b=document.createElement('button');b.className='record-choice';b.dataset.record=r.id;b.setAttribute('aria-pressed',String(r.id===record.id));b.innerHTML=`<span class="record-sleeve" style="--record-color:${r.color}" aria-hidden="true">${r.cover?`<img src="${escape(r.cover)}" alt="">`:`<span>${String(i+1).padStart(2,'0')}</span>`}</span><span class="record-copy"><strong>${escape(r.title)}</strong><small>${escape(r.artist)}</small></span><span class="record-check" aria-hidden="true">${r.id===record.id?'✓':'+'}</span>`;b.addEventListener('click',()=>{stopMusic();song=null;record=r;window.UNDES_INTERIOR?.setRecord(r);renderRecords();$('recordList').querySelector(`[data-record="${r.id}"]`).focus();$('recordStatus').textContent='已换上 '+r.title+(r.preview?'，点击播放试听。':'，可前往音乐平台播放。');});$('recordList').append(b);});
     $('recordNow').textContent=record.artist+' — '+record.title;$('recordNote').textContent=record.note;
-    $('recordService').hidden=!record.page;if(record.page)$('recordService').href=record.page;else $('recordService').removeAttribute('href');
+    $('recordService').hidden=!record.page;if(record.page){$('recordService').href=record.page;$('recordService').textContent='在 '+record.platform+' 播放 ↗';}else $('recordService').removeAttribute('href');
     updateAudioLabels();
   }
-  function openRecords(trigger){window.UNDES_ANIMALS?.hide();recordTrigger=trigger?.getClientRects().length?trigger:$('interiorCanvas');renderRecords();$('recordStatus').textContent='';if(window.UNDES_PORTFOLIO_UI){window.UNDES_PORTFOLIO_UI.open('records',{trigger:recordTrigger});return;}$('recordsDialog').showModal();$('closeRecords').focus();}
+  function openRecords(trigger){window.UNDES_ANIMALS?.hide();recordTrigger=trigger?.getClientRects().length?trigger:$('interiorCanvas');renderRecords();if(window.UNDES_PORTFOLIO_UI){window.UNDES_PORTFOLIO_UI.open('records',{trigger:recordTrigger});return;}$('recordsDialog').showModal();$('closeRecords').focus();}
   $('recordPlay').addEventListener('click',toggleMusic);
   $('closeRecords').addEventListener('click',()=>$('recordsDialog').close());
   $('recordsDialog').addEventListener('close',()=>recordTrigger?.focus({preventScroll:true}));
   $('recordsDialog').addEventListener('click',e=>{if(e.target===$('recordsDialog'))$('recordsDialog').close();});
   $('recordsDialog').addEventListener('keydown',e=>e.stopPropagation());
   function reset(){window.UNDES_ANIMALS?.hide();window.UNDES_INTERIOR?.reset();$('interiorCanvas').focus({preventScroll:true});announce('已回到中央机位');}
-  window.addEventListener('undes:select-pet',e=>window.UNDES_ANIMALS?.show(e.detail,{pinned:true}));
-  window.addEventListener('undes:pet-actions',e=>window.UNDES_ANIMALS?.show(e.detail,{pinned:true}));
+  window.addEventListener('undes:select-pet',e=>openPortfolio(e.detail,$('interiorCanvas')));
   $('exploreButton').addEventListener('click',()=>{window.UNDES_INTERIOR?.setView('center');$('interiorCanvas').focus({preventScroll:true});});
   $('resetButton').addEventListener('click',reset);$('homeLink').addEventListener('click',e=>{e.preventDefault();if(world==='interior')setWorld('exterior');else{window.UNDES_3D?.reset();$('exteriorCanvas').focus({preventScroll:true});}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&document.body.classList.contains('in-terrarium')){window.UNDES_INTERIOR?.leaveTerrarium();$('interiorCanvas').focus({preventScroll:true});}});
   function stopMusic(){audioTicket++;song?.pause();musicOn=false;musicPending=false;updateAudioLabels();}
   async function toggleMusic(){
-    if(musicOn||musicPending){stopMusic();return;}
-    if(!record.preview){$('recordStatus').textContent='这张唱片还没有确认的播放源。';return;}
+    if(musicOn||musicPending){stopMusic();$('recordStatus').textContent='已暂停试听。';return;}
+    if(!record.preview){$('recordStatus').textContent='请前往音乐平台播放这首曲目。';return;}
     const ticket=++audioTicket;
     try{
       if(!song){const current=new Audio(record.preview);song=current;current.preload='none';current.volume=.45;current.addEventListener('ended',()=>{if(song!==current)return;stopMusic();$('recordStatus').textContent='官方试听结束，可打开完整曲目。';});current.addEventListener('error',()=>{if(song!==current)return;stopMusic();$('recordStatus').textContent='试听暂时不可用，请使用下方的音乐平台入口。';});}
-      const current=song;musicPending=true;updateAudioLabels();await current.play();if(ticket!==audioTicket){current.pause();return;}musicPending=false;musicOn=!current.paused;updateAudioLabels();if(musicOn){$('recordStatus').textContent='正在播放官方试听片段';announce(record.artist+' · '+record.title+' · 官方试听片段');}
+      const current=song;musicPending=true;updateAudioLabels();await current.play();if(ticket!==audioTicket)return;musicPending=false;musicOn=!current.paused;updateAudioLabels();if(musicOn){$('recordStatus').textContent='正在播放官方试听片段';announce(record.artist+' · '+record.title+' · 官方试听片段');}
     }catch{if(ticket!==audioTicket)return;stopMusic();$('recordStatus').textContent='无法连接官方试听，请使用音乐平台入口。';announce('暂时无法播放官方试听，可打开音乐平台。');}
   }
-  $('audioButton').addEventListener('click',()=>{if(musicOn||musicPending)stopMusic();else openRecords($('audioButton'));});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();});
-  window.UNDES_AUDIO={get state(){return {record,playing:musicOn,pending:musicPending,status:$('recordStatus').textContent};},select(id){const next=records.find(r=>r.id===id);if(!next||next===record)return;stopMusic();song=null;record=next;window.UNDES_INTERIOR?.setRecord(record);renderRecords();$('recordStatus').textContent=record.preview?'已换上唱片，点击播放试听。':'播放源待补充。';updateAudioLabels();},stop:stopMusic,toggle:toggleMusic};
+  $('audioButton').addEventListener('click',()=>{if(musicOn||musicPending)toggleMusic();else openRecords($('audioButton'));});
+  $('audioExterior').addEventListener('click',toggleMusic);
+  window.UNDES_AUDIO={get state(){return {record,playing:musicOn,pending:musicPending,status:$('recordStatus').textContent};},select(id){const next=records.find(r=>r.id===id);if(!next||next===record)return;stopMusic();song=null;record=next;window.UNDES_INTERIOR?.setRecord(record);renderRecords();$('recordStatus').textContent=record.preview?'已换上唱片，点击播放试听。':'可前往音乐平台播放。';updateAudioLabels();},stop:stopMusic,toggle:toggleMusic};
   new MutationObserver(()=>window.dispatchEvent(new CustomEvent('undes:audio-state'))).observe($('recordStatus'),{childList:true,characterData:true,subtree:true});
 
-  function onReady(){loaded=true;document.body.classList.add('ready');$('sceneFrame').setAttribute('aria-busy','false');$('loading').hidden=true;$('loadError').hidden=true;$('exploreButton').disabled=false;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=false);}
-  function onError(){loaded=false;document.body.classList.remove('ready');$('loading').hidden=true;$('loadError').hidden=false;$('exploreButton').disabled=true;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=true);$('sceneFrame').setAttribute('aria-busy','false');}
+  function onReady(){loaded=true;document.body.classList.add('ready');$('sceneFrame').setAttribute('aria-busy','false');$('loading').hidden=true;$('loadError').hidden=true;$('exploreButton').disabled=false;$('depositCoin').disabled=false;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=false);}
+  function onError(){loaded=false;document.body.classList.remove('ready');$('loading').hidden=true;$('loadError').hidden=false;$('exploreButton').disabled=true;$('depositCoin').disabled=true;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=true);$('sceneFrame').setAttribute('aria-busy','false');}
   window.addEventListener('undes:interior-ready',onReady);window.addEventListener('undes:interior-error',onError);
   document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=true);
   $('retryButton').addEventListener('click',()=>location.reload());

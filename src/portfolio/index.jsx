@@ -36,9 +36,10 @@ function PosterStack({items,front,auto,setAuto,onFrontChange,onOpen,active}){
  </section>;
 }
 
-function QuickView({item,index,total,origin,mode,onClose,closeRef}){
+function QuickView({item,index,total,origin,mode,onClose,closeRef,onBrowse}){
  const imageRef=useRef(null),flyRef=useRef(null),timer=useRef(null),closeTimer=useRef(null),flightToken=useRef(0),closing=useRef(false),[landed,setLanded]=useState(false),[details,setDetails]=useState(false),[error,setError]=useState(false);
  useLayoutEffect(()=>{
+  setError(false);
   let dead=false;const token=++flightToken.current,destination=imageRef.current,rect=destination.getBoundingClientRect(),from=origin?.rect;
   let animation;
   if(from&&from.width>0&&!reduced()){
@@ -46,9 +47,10 @@ function QuickView({item,index,total,origin,mode,onClose,closeRef}){
    animation=fly.animate([{transform:`translate(${from.left-rect.left}px,${from.top-rect.top}px) scale(${from.width/rect.width},${from.height/rect.height})`,opacity:.7},{transform:'none',opacity:1}],{duration:mode==='gallery'?300:700,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
    animation.finished.then(()=>{if(dead||token!==flightToken.current)return;fly.remove();flyRef.current=null;setLanded(true);}).catch(()=>{});
   }else setLanded(true);
-  timer.current=setTimeout(()=>setDetails(true),reduced()?0:mode==='gallery'?1000:320);
+  if(onBrowse&&!origin)setDetails(true);
+  else timer.current=setTimeout(()=>setDetails(true),reduced()?0:mode==='gallery'?1000:320);
   return()=>{dead=true;++flightToken.current;clearTimeout(timer.current);clearTimeout(closeTimer.current);animation?.cancel();flyRef.current?.getAnimations().forEach(a=>a.cancel());flyRef.current?.remove();flyRef.current=null;};
- },[item,origin,mode]);
+ },[item,origin,mode,onBrowse]);
  const close=useCallback(()=>{
   if(closing.current)return;closing.current=true;const token=++flightToken.current;
   const measured=origin?.element?.isConnected?origin.element.getBoundingClientRect():null,dest=measured?.width>4?measured:origin?.rect;
@@ -63,11 +65,37 @@ function QuickView({item,index,total,origin,mode,onClose,closeRef}){
  },[onClose,origin,item,mode]);
  useEffect(()=>{closeRef.current=close;return()=>{closeRef.current=null;};},[close,closeRef]);
  useEffect(()=>{document.getElementById('exCloseDetail')?.focus({preventScroll:true});},[]);
- return <section className={`ex-detail ${details?'details-ready':''} ${item.cutout?'is-cutout':''}`} aria-labelledby="exDetailTitle">
+ const browse=direction=>{
+  const next=index+direction;
+  if(!closing.current&&next>=0&&next<total)onBrowse?.(direction);
+ };
+ const handleBrowseKey=e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();
+  browse(e.key==='ArrowLeft'?-1:1);
+ };
+ const showArrows=onBrowse&&total>1;
+ return <section className={`ex-detail ${details?'details-ready':''} ${item.cutout?'is-cutout':''}`} aria-labelledby="exDetailTitle" onKeyDown={onBrowse?handleBrowseKey:undefined}>
   <button id="exCloseDetail" className="ex-detail-back" onClick={close}>← 返回作品</button>
-  <div className="ex-detail-grid"><figure><img ref={imageRef} src={item.src} alt={item.alt||item.title} style={{opacity:landed?1:0}} onError={()=>setError(true)}/>{error&&<p role="status">图片暂时无法加载。</p>}<figcaption>{String(index+1).padStart(2,'0')} / {String(total).padStart(2,'0')}<span>{item.record?'私人唱片收藏':item.pending?'内容待补充':'UNDES / ARCHIVE'}</span></figcaption></figure>
-   <div className="ex-detail-copy"><p className="ex-kicker">{item.record?'ON THE TURNTABLE':item.pending?'AWAITING ORIGINAL WORK':'A CLOSER LOOK'}</p><h2 id="exDetailTitle">{item.title}</h2>{item.artist&&<p className="ex-artist">{item.artist}</p>}<p>{item.description||'个人档案 · 由你提供的照片。'}</p>{item.pending&&<p className="ex-notice">此卡位仅用于体验浏览动效，不是真实作品。上传照片或海报后会在这里完整展示。</p>}{item.record&&<p className="ex-notice">下方可播放官方试听；导航封套不是真实专辑封面。</p>}<dl><div><dt>分类</dt><dd>{item.record?'音乐收藏':item.pending?'待补充':'个人作品与档案'}</dd></div>{item.year&&<div><dt>年份</dt><dd>{item.year}</dd></div>}<div><dt>状态</dt><dd>{item.pending?'待上传':item.record?(item.preview?'官方试听可用':'播放源待补充'):'已添加'}</dd></div></dl></div>
+  <div className={`ex-detail-grid${showArrows?' has-image-navigation':''}`}>
+   <figure>
+    <div className="ex-detail-media">
+     <img key={item.src} ref={imageRef} src={item.src} alt={item.alt||item.title} style={{opacity:landed?1:0}} onError={()=>setError(true)}/>
+     {showArrows&&<nav className="ex-detail-arrows" aria-label="图片翻阅">
+      <button type="button" aria-label="上一张" aria-keyshortcuts="ArrowLeft" aria-disabled={index===0} onClick={()=>browse(-1)}>
+       <svg className="ex-detail-prev-icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </button>
+      <button type="button" aria-label="下一张" aria-keyshortcuts="ArrowRight" aria-disabled={index===total-1} onClick={()=>browse(1)}>
+       <svg aria-hidden="true"><use href="#i-arrow"/></svg>
+      </button>
+     </nav>}
+    </div>
+    {error&&<p role="status">图片暂时无法加载。</p>}
+    <figcaption><span aria-live={onBrowse?'polite':undefined}>{String(index+1).padStart(2,'0')} / {String(total).padStart(2,'0')}</span><span>{item.record?'私人唱片收藏':item.pending?'内容待补充':'UNDES / ARCHIVE'}</span></figcaption>
+   </figure>
+   <div className="ex-detail-copy"><p className="ex-kicker">{item.record?'ON THE TURNTABLE':item.pending?'AWAITING ORIGINAL WORK':'A CLOSER LOOK'}</p><h2 id="exDetailTitle">{item.title}</h2>{item.artist&&<p className="ex-artist">{item.artist}</p>}{item.description&&<p>{item.description}</p>}{item.pending&&<p className="ex-notice">此卡位仅用于体验浏览动效，不是真实作品。上传照片或海报后会在这里完整展示。</p>}{item.record&&<p className="ex-notice">可在音乐平台打开完整曲目。</p>}</div>
   </div>
+  {mode==='profile'&&<a className="ex-profile-image-link ex-pill" href={item.src} target="_blank" rel="noopener noreferrer">打开大图 ↗</a>}
  </section>;
 }
 
@@ -91,6 +119,13 @@ function Experience({id,collection,close}){
  const engine=useRef(null),closeDetail=useRef(null),lastIndex=useRef(null),previousFocus=useRef(null),wrapper=useRef(null);
  const cards=collection.mode==='cards',gallery=collection.mode==='gallery',realCount=items.filter(i=>!i.pending).length;
  const open=useCallback((index,rect,element)=>{lastIndex.current=index;previousFocus.current=document.activeElement;if(items[index].record)window.UNDES_AUDIO?.select(items[index].id);setDetail({index,origin:{rect,element}});},[items]);
+ const browseDetail=useCallback(direction=>{
+  setDetail(current=>{
+   if(!current)return current;
+   const index=current.index+direction;
+   return index>=0&&index<items.length?{index,origin:null}:current;
+  });
+ },[items.length]);
  const focus=useCallback((index,isFocus)=>setFocused(isFocus?index:null),[]);
  const failure=useCallback(()=>{setFailed(true);setMode('list');},[]);
  const returnDetail=useCallback(()=>{setDetail(null);requestAnimationFrame(()=>{if(previousFocus.current?.isConnected)previousFocus.current.focus({preventScroll:true});else document.getElementById('exGalleryMode')?.focus();});},[]);
@@ -107,14 +142,14 @@ function Experience({id,collection,close}){
   <header className="ex-nav"><button className="ex-brand" onClick={showGallery}>UNDES<span>PERSONAL ARCHIVE</span></button><span className="ex-nav-title">{collection.title}</span><button className="ex-exit" id="exExit" onClick={close}>返回工作室 <span aria-hidden="true">×</span></button></header>
   <div className="ex-body" inert={detail?true:undefined}>
    <div className={'ex-stage '+(mode==='list'?'is-hidden':'')}>
-    {gallery?<Gallery items={items} engine={engine} onOpen={open} onFocus={focus} active={mode==='gallery'&&!detail} onError={failure}/>:cards?<PosterStack items={items} front={front} auto={auto} setAuto={setAuto} onFrontChange={setFront} onOpen={open} active={!detail&&mode==='gallery'}/>:<><div className="ex-rail-heading"><p className="ex-kicker ex-animate">{collection.eyebrow}</p><h1 className="ex-animate">{collection.headline}</h1><p>{id==='records'?'5 张私人收藏 · 导航封套非专辑封面':realCount?`${realCount} 件已添加 · ${collection.title}`:collection.title+' · 真实内容待补充'}</p></div><Rail items={items} collection={collection} onOpen={open} active={mode==='gallery'&&!detail} apiRef={engine}/></>}
-    {gallery&&<div className="ex-gallery-ui"><div className="ex-gallery-caption"><p className="ex-kicker ex-animate">{collection.eyebrow}</p><h1 className="ex-animate">{collection.headline}</h1><p className="ex-content-note">{id==='records'?'5 张私人收藏 · 导航封套非专辑封面':realCount?`${realCount} 件作品`:'真实作品待上传 · 当前为空白展位'}</p></div><p className="ex-gallery-hint" aria-live="polite">{focused===null?'滚动或拖动，沿画廊漫步':'再次点击作品，展开详情'}<br/>{focused===null?'点击作品，走近一点':'Esc 或点击空白处退回'}</p>{focused!==null&&<button className="ex-open-focused ex-pill" onClick={()=>engine.current?.openFocused()}>展开 {items[focused].title} ↗</button>}</div>}
+    {gallery?<Gallery items={items} engine={engine} onOpen={open} onFocus={focus} active={mode==='gallery'&&!detail} onError={failure}/>:cards?<PosterStack items={items} front={front} auto={auto} setAuto={setAuto} onFrontChange={setFront} onOpen={open} active={!detail&&mode==='gallery'}/>:<><div className="ex-rail-heading">{collection.eyebrow&&<p className="ex-kicker ex-animate">{collection.eyebrow}</p>}<h1 className="ex-animate">{collection.headline}</h1>{realCount===0&&<p>真实内容待补充</p>}</div><Rail items={items} collection={collection} onOpen={open} active={mode==='gallery'&&!detail} apiRef={engine}/></>}
+    {gallery&&<div className="ex-gallery-ui"><div className="ex-gallery-caption"><p className="ex-kicker ex-animate">{collection.eyebrow}</p><h1 className="ex-animate">{collection.headline}</h1>{realCount===0&&<p className="ex-content-note">真实作品待上传 · 当前为空白展位</p>}</div><p className="ex-gallery-hint" aria-live="polite">{focused===null?'滚动或拖动，沿画廊漫步':'再次点击作品，展开详情'}<br/>{focused===null?'点击作品，走近一点':'Esc 或点击空白处退回'}</p>{focused!==null&&<button className="ex-open-focused ex-pill" onClick={()=>engine.current?.openFocused()}>展开 {items[focused].title} ↗</button>}</div>}
     {!cards&&items.length>1&&<nav className="ex-arrows" aria-label="浏览作品"><button onClick={()=>engine.current?.step(-1)} aria-label="上一件作品">←</button><button onClick={()=>engine.current?.step(1)} aria-label="下一件作品">→</button></nav>}
    </div>
-   {mode==='list'&&<section className="ex-list"><p className="ex-kicker">{collection.eyebrow||'THE COMPLETE ARCHIVE'}</p><h1>{collection.title}</h1>{failed&&<p role="status">三维画廊暂时不可用，仍可在列表中浏览所有内容。</p>}<div className="ex-list-grid">{items.map((item,i)=><button key={item.id} className="ex-list-card" data-item={item.id} onClick={e=>open(i,e.currentTarget.querySelector('img').getBoundingClientRect(),e.currentTarget.querySelector('img'))}><img src={item.src} alt={item.alt||item.title}/><strong>{item.title}</strong><small>{item.artist|| (item.pending?'真实内容待补充':item.year||'个人档案')}</small></button>)}</div>{collection.documentUrl&&<a className="ex-pill" href={collection.documentUrl} target="_blank" rel="noopener noreferrer">打开简历文件 ↗</a>}</section>}
+   {mode==='list'&&<section className="ex-list"><p className="ex-kicker">{collection.eyebrow||'THE COMPLETE ARCHIVE'}</p><h1>{collection.title}</h1>{failed&&<p role="status">三维画廊暂时不可用，仍可在列表中浏览所有内容。</p>}<div className="ex-list-grid">{items.map((item,i)=><button key={item.id} className="ex-list-card" data-item={item.id} onClick={e=>open(i,e.currentTarget.querySelector('img').getBoundingClientRect(),e.currentTarget.querySelector('img'))}><img src={item.previewSrc||item.src} alt={item.alt||item.title} loading="lazy"/><strong>{item.title}</strong><small>{item.artist|| (item.pending?'真实内容待补充':item.year||'个人档案')}</small></button>)}</div>{collection.documentUrl&&<a className="ex-pill" href={collection.documentUrl} target="_blank" rel="noopener noreferrer">打开简历文件 ↗</a>}</section>}
    <div className="ex-view-toggle" role="group" aria-label="浏览方式"><button id="exGalleryMode" aria-pressed={mode==='gallery'} disabled={failed} onClick={showGallery}>{gallery?'画廊':cards?'卡片':'展览'}</button><button aria-pressed={mode==='list'} onClick={()=>setMode('list')}>列表</button></div>
   </div>
-  {detail&&<QuickView key={items[detail.index].id} item={items[detail.index]} index={detail.index} total={items.length} origin={detail.origin} mode={collection.mode} onClose={returnDetail} closeRef={closeDetail}/>}
+  {detail&&<QuickView item={items[detail.index]} index={detail.index} total={items.length} origin={detail.origin} mode={collection.mode} onClose={returnDetail} closeRef={closeDetail} onBrowse={collection.railKind==='clothing'?browseDetail:undefined}/>}
   {id==='records'&&<RecordPlayer/>}
  </div>;
 }

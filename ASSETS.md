@@ -1,5 +1,12 @@
 # 素材与许可
 
+## R12 秋色、唱片封面和动物交互
+
+- 秋日树冠调色参考用户照片 IMG_7005，参考照未纳入网站素材。树木沿用原有纹理和模型。
+- 《世界が見たい》《3×3×3》《Masana Temples》《LONG SEASON》的对应发行封面取自 Apple Music 目录，按站内唱片条目使用，分别存为 `assets/records/sekai.jpg`、`doll.jpg`、`nazo.jpg`、`long-season.jpg`。目录入口见 `record-content.js`。
+- 《夏夜游记》的曲目名及发表封面来自 SummerWhisper 夏语的 StreetVoice 曲目页（https://streetvoice.com/SummerWhisper/songs/699881/），封面存为 `assets/records/summer.jpg`。
+- WarmTooltip 由用户提供的 React Bits 代码适配。版权和许可见 `REACT-BITS-LICENSE.md`，动作图标沿用项目的 Hugeicons 依赖。
+
 ## 秋日与入口更新（2026-12-10，r10）
 
 秋日继续使用原有 CC0 天空、草地和树木素材，没有新增外部图片下载。实时材质按原贴图明暗转为金黄色，保留地表与树叶细节；暖阳与水面反光保持同向。飘叶和地面落叶为本项目生成的曲面几何，非照片、视频或平面背景。秋日内部配置键保持 sunny，避免破坏已有天气和窗景切换。
@@ -148,7 +155,7 @@ Three.js：MIT，见 `THREE-LICENSE.txt`。图标和页面代码为本项目制�
   - Kikagaku Moyo「Nazo Nazo」（Masana Temples）：`https://itunes.apple.com/lookup?id=1437756643&country=jp`
   - Fishmans「LONG SEASON」（1996）：`https://itunes.apple.com/lookup?id=1416925644&country=jp`
   - SummerWhisper 夏语《夏日游记》：未匹配到可确认的官方源，不用其他作者的同名录音替代。
-- 各入口中的个人作品、简历及任职内容均为空，等待用户提供，没有使用第三方图片充当个人作品。
+- 本版新增的 109 张作品与档案图片来自用户提供的七个文件夹，存放于 `assets/portfolio/` 对应目录。木雕作品集保留上木一 Kamiki Joe 署名。
 - 大胖橘继续使用已有 CC0 衍生模型，本轮仅新增程序姿态与接地计算；树蛙沿用原模型，新增实际嘴部附着点与捕食时间线。
 
 

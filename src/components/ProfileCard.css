@@ -295,6 +295,29 @@
   background: var(--pc-status);
 }
 
+.profile-card__tile-status {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  color: #f4f4f5;
+}
+
+.profile-card__corner-icon {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 4;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--pc-tile);
+  box-shadow: inset 0 0 0 1px var(--pc-tile-edge), var(--pc-tile-shadow);
+  color: var(--pc-ink);
+}
+
 .profile-card__contact {
   display: flex;
   align-items: center;

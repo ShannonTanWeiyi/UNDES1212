@@ -19,7 +19,7 @@ export function recordCover(record,index){
  x.font='27px Arial';x.fillText(record.title,34,495,532);x.font='19px Arial';x.fillText(record.artist,34,531,532);x.font='13px Arial';x.fillText('导航封套 · 非原版专辑封面',34,577);return c.toDataURL('image/png');
 }
 export function collectionItems(id,collection){
- if(id==='records')return window.UNDES_RECORDS.map((r,i)=>({...r,src:recordCover(r,i),alt:r.title+'的导航封套（非专辑封面）',description:r.note,record:true}));
+ if(id==='records')return window.UNDES_RECORDS.map((r,i)=>({...r,src:r.cover||recordCover(r,i),alt:r.cover?r.album+' 封面':r.title+'的导航封套',description:r.note,record:true}));
  const actual=(collection.photos||[]).map((p,i)=>({...p,id:p.id||id+'-'+i,description:p.description||collection.description||'',alt:p.alt||p.title}));
  const sections=(collection.sections||[]).map((s,i)=>({...s,id:id+'-section-'+i,title:s.title,description:s.body,textOnly:true,src:placeholder(i,s.title)}));
  if(actual.length||sections.length)return [...actual,...sections];

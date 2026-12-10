@@ -47,19 +47,42 @@ function texture(file,repeat,color=true){const t=new T.TextureLoader(loading).lo
 export function makeLandscape(parent){
  const root=group(parent);root.userData.animated=true;
  const snow={value:0},autumn={value:0},time={value:0},groundFlora=[];let selected='sunset';
- // Recolour the actual textured vegetation, retaining its luminance and detail.
- // Shared uniforms make switching seasons reversible without rebuilding meshes.
+ // Choose a hue per crown, with broader hillslope clusters and living texture detail.
  function autumnSurface(mat,kind='grass',world='snowWorld'){
   const compile=mat.onBeforeCompile,cacheKey=mat.customProgramCacheKey();
-  mat.onBeforeCompile=s=>{compile(s);s.uniforms.autumnAmount=autumn;s.fragmentShader='uniform float autumnAmount;\n'+s.fragmentShader;
+  const tree=kind==='tree'||kind==='fir';
+  mat.onBeforeCompile=s=>{
+   compile(s);s.uniforms.autumnAmount=autumn;s.fragmentShader='uniform float autumnAmount;\n'+s.fragmentShader;
+   if(tree){
+    s.vertexShader='varying vec2 autumnTree;varying float autumnCrown;\n'+s.vertexShader;
+    s.vertexShader=s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+     autumnTree=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;
+     autumnCrown=position.y;`);
+    s.fragmentShader='varying vec2 autumnTree;varying float autumnCrown;\n'+s.fragmentShader;
+   }
+   const palette=tree?`
+    float stand=fb(autumnTree*.036);
+    float specimen=nh(autumnTree*.73);
+    float season=stand*.61+specimen*.39;
+    float evergreen=1.-smoothstep(${kind==='fir'?'.39,.51':'.27,.39'},season);
+    float shift=clamp((season-.27)*1.55+autumnCrown*.12+(fb(${world}.xz*.63)-.5)*.15,0.,1.);
+    vec3 changing=mix(vec3(.23,.22,.062),vec3(.67,.43,.071),smoothstep(.10,.55,shift));
+    changing=mix(changing,vec3(.45,.19,.053),smoothstep(.60,.92,shift));
+    vec3 autumnColor=mix(changing,vec3(.075,.112,.046),evergreen);
+    autumnColor*=clamp(sqrt(max(autumnLuma,0.))*1.86+.17,.15,1.12);
+   `:`
+    float meadowPatch=fb(${world}.xz*.15);
+    vec3 autumnColor=mix(vec3(.32,.24,.127),vec3(.50,.38,.188),meadowPatch);
+    autumnColor*=clamp(autumnLuma*2.25+.09,.05,.92);
+   `;
    s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     float autumnLuma=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-    float autumnPatch=fb(${world}.xz*.15);
-    vec3 autumnGold=mix(vec3(.72,.32,.025),vec3(1.,.67,.12),autumnPatch);
-    autumnGold*=clamp(${kind==='tree'?'sqrt(max(autumnLuma,0.))*1.5+.14':'autumnLuma*2.6+.065'},.025,.95);
-    diffuseColor.rgb=mix(diffuseColor.rgb,autumnGold,autumnAmount${kind==='ground'?'*(1.-smoothstep(36.,72.,snowWorld.y))':''});
+    ${palette}
+    diffuseColor.rgb=mix(diffuseColor.rgb,autumnColor,autumnAmount${kind==='ground'?'*(1.-smoothstep(36.,72.,snowWorld.y))':''});
    `);
-  };mat.customProgramCacheKey=()=>cacheKey+'-autumn-r10-'+kind;return mat;
+  };
+  mat.customProgramCacheKey=()=>cacheKey+'-autumn-r12-'+kind;
+  return mat;
  }
  const snowTexture=texture('snow-powder.jpg',1),snowNormal=texture('snow-powder-normal.jpg',600,false);
  const turf=texture('meadow-green.jpg',400),normal=texture('meadow-normal.jpg',400,false);
@@ -167,7 +190,7 @@ export function makeLandscape(parent){
   variants.forEach((v,idx)=>{
    const bounds=new T.Box3().setFromObject(v),height=bounds.max.y-bounds.min.y,center=bounds.getCenter(new T.Vector3());const selected=places.filter((_,i)=>i%variants.length===idx);
    v.traverse(o=>{if(!o.isMesh)return;const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);geo.translate(-center.x,-bounds.min.y,-center.z);geo.scale(1/height,1/height,1/height);
-    const mat=o.material.clone();mat.color.multiplyScalar(kind==='fir-trees'?.80:.62);mat.roughness=1;mat.metalness=0;mat.side=T.DoubleSide;if(cutout){mat.map=cutout;mat.alphaTest=.42;mat.transparent=false;mat.normalScale.set(.25,.25);}autumnSurface(snowSurface(mat,snow,{roof:true}),kind==='fir-trees'?'tree':'grass');
+    const mat=o.material.clone();mat.color.multiplyScalar(kind==='fir-trees'?.80:.62);mat.roughness=1;mat.metalness=0;mat.side=T.DoubleSide;if(cutout){mat.map=cutout;mat.alphaTest=.42;mat.transparent=false;mat.normalScale.set(.25,.25);}autumnSurface(snowSurface(mat,snow,{roof:true}),kind==='fir-trees'?'fir':'grass');
     const instances=new T.InstancedMesh(geo,mat,selected.length);selected.forEach(([x,y,z,h,a],i)=>{q.setFromAxisAngle(up,a);matrix.compose(new T.Vector3(x,y,z),q,new T.Vector3(h,h,h));instances.setMatrixAt(i,matrix);instances.setColorAt(i,new T.Color().setScalar(.85+random()*.25));});instances.receiveShadow=true;instances.castShadow=false;instances.computeBoundingSphere();root.add(instances);if(kind==='meadow-clumps')groundFlora.push(instances);
    });
   });
@@ -178,7 +201,7 @@ export function makeLandscape(parent){
  const leafMat=plain(0xffffff,{side:T.DoubleSide,roughness:.85}),leafGroup=group(root),leafDummy=new T.Object3D();
  const fallingLeaves=new T.InstancedMesh(leafGeo,leafMat,160),fallenLeaves=new T.InstancedMesh(leafGeo,leafMat,460),leafSeeds=[];
  fallingLeaves.instanceMatrix.setUsage(T.DynamicDrawUsage);fallingLeaves.frustumCulled=false;fallingLeaves.receiveShadow=true;fallenLeaves.receiveShadow=true;leafGroup.add(fallingLeaves,fallenLeaves);
- const leafColors=[0xe0a324,0xc97b16,0xeec64e,0xa95816];
+ const leafColors=[0xc9a235,0xb58234,0xd9bc54,0x93622e,0x9f9a4d];
  // A separate seed leaves the original terrain/tree/animal placement unchanged.
  let leafSeed=20261210;const leafRandom=()=>{leafSeed=(Math.imul(1664525,leafSeed)+1013904223)>>>0;return leafSeed/4294967296;};
  for(let i=0;i<fallingLeaves.count;i++){

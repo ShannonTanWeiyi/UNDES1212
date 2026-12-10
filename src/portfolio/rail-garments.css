@@ -1,0 +1,43 @@
+.clothing-rail .rail-garment {
+  position: absolute;
+  top: 0;
+  left: calc(var(--rail-card-w) / -2);
+  width: var(--rail-card-w);
+  height: var(--rail-card-h);
+  overflow: visible;
+  transform: rotateY(-27deg);
+  transform-origin: 50% 0;
+  transition: transform .36s cubic-bezier(.22,1,.36,1);
+  pointer-events: none;
+}
+.clothing-rail .rail-piece:nth-of-type(even) .rail-garment { transform: rotateY(30deg); }
+.clothing-rail .rail-piece.is-hovered .rail-garment { transform: rotateY(0); }
+.clothing-rail .rail-piece.is-hovered .rail-lift { transform: translateY(3px) scale(1.08); }
+.rail-garment-hanger {
+  fill: none;
+  stroke: #806747;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rail-garment-fabric {
+  fill: var(--garment-fabric);
+  stroke: #30261c;
+  stroke-opacity: .42;
+  stroke-width: 1;
+  filter: drop-shadow(2px 8px 5px #352b231e);
+}
+.rail-garment-seams, .rail-garment-details {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1;
+}
+.rail-garment-seams { stroke: #22191155; }
+.rail-garment-details { stroke: #f7ead391; }
+.clothing-rail .rail-hit { top: calc(var(--rail-card-h) * .1); cursor: pointer; height: calc(var(--rail-card-h) * .8); }
+.clothing-rail .rail-floor-shadow { top: calc(var(--rail-card-h) * .96); }
+.clothing-rail.is-dragging .rail-hit { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) {
+  .clothing-rail .rail-garment, .clothing-rail .rail-lift { transition: none; }
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-asset-version="20261210-portfolio-r11">
+<html lang="zh-CN" data-asset-version="20261211-portfolio-r18">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,8 +7,8 @@
   <meta name="description" content="UNDES 的蒙古包摄影工作室。切换草原上的四种天气，点击蒙古包进入 studio。">
   <title>UNDES — 湖边的工作室</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F2F2EF'/%3E%3Cpath d='M20 18v19a12 12 0 0024 0V18' fill='none' stroke='%23181818' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=20261210-portfolio-r11">
-  <link rel="stylesheet" href="portfolio.bundle.css?v=20261210-portfolio-r11">
+  <link rel="stylesheet" href="styles.css?v=20261211-portfolio-r18">
+  <link rel="stylesheet" href="portfolio.bundle.css?v=20261211-portfolio-r18">
 </head>
 <body data-world="exterior" data-weather="sunset">
   <svg class="svg-defs" aria-hidden="true"><defs>
@@ -46,6 +46,7 @@
       <button class="exterior-enter" id="enterStudio" disabled>点击蒙古包进入studio <svg><use href="#i-arrow"/></svg></button>
       <button class="horse-access" id="horseAccess" disabled aria-controls="animalActions" aria-expanded="false">找大胖橘 ↗</button>
       <div class="exterior-tools">
+        <button class="square" id="audioExterior" aria-label="暂停唱片试听" aria-pressed="false" hidden><svg><use href="#i-sound"/></svg></button>
         <button class="square" id="resetExterior" aria-label="恢复外景初始视角" title="恢复视角"><svg><use href="#i-reset"/></svg></button>
         <button class="square" id="pauseExterior" aria-label="暂停环境动效" aria-pressed="false" title="暂停 / 继续环境动效"><svg><use href="#i-pause"/></svg></button>
         <button class="square" id="fullscreenExterior" aria-label="全屏查看外景" aria-pressed="false" title="全屏"><svg><use href="#i-view"/></svg></button>
@@ -70,14 +71,15 @@
       <div class="stage" id="stage">
         <figure class="scene-frame" id="sceneFrame" aria-busy="true">
           <img id="sceneImage" src="assets/scene.webp?v=20261210-light-weather-r5" alt="UNDES 的蒙古包工作室：高窄胡桃木书柜里放着日本 LP、即时成像相机、咖啡器具和透明树蛙盒，柜顶是骑车木雕与蒙面超人。银色唱机留在左侧木柜上，啤酒罐树前移并放大；紫色棒球帽搭在衣架上，旁边是黑色煤炉和银色烟管。煤油灯、星星灯和台灯共用暖光开关。" width="2070" height="1698" decoding="async" draggable="false">
-          <canvas id="interiorCanvas" class="interior-animals" tabindex="0" aria-label="UNDES 实时三维工作室。整体机位拖动环绕；中央与工作桌机位拖动环视，滚轮或 W S 前后移动，A D 平移，Home 回到中央。点击作品集家具、灯具、唱机和动物互动；装饰摆件不可点击。" aria-describedby="interiorHelp" aria-busy="true"></canvas>
-          <figcaption class="sr-only">完整的 Blender 三维工作室，支持多个机位、推进和环视。直接点击家具、星星灯与猫咪；作品集家具在悬停时轻微放大。</figcaption>
+          <canvas id="interiorCanvas" class="interior-animals" tabindex="0" aria-label="UNDES 实时三维工作室。整体机位拖动环绕；中央与工作桌机位拖动环视，滚轮或 W S 前后移动，A D 平移，Home 回到中央。点击作品集家具、灯具和唱机。点击猫咪进入日记，悬停或触屏长按显示动作按钮。点击书柜上的剑道头盔可投币。" aria-describedby="interiorHelp" aria-busy="true"></canvas>
+          <figcaption class="sr-only">完整的 Blender 三维工作室，支持多个机位、推进和环视。点击家具、星星灯，或点击猫咪浏览日记；作品集家具在悬停时轻微放大。</figcaption>
         </figure>
         <div class="loading" id="loading" role="status"><span class="loading-mark">U</span><p>正在布置工作室</p></div>
         <div class="load-error" id="loadError" hidden><p>场景暂时没有加载成功</p><button class="text-button" id="retryButton">重新加载 <span>↗</span></button></div>
       </div>
 
       <div id="terrariumControls" hidden><span id="terrariumStatus" class="sr-only" role="status"></span></div>
+      <button class="coin-access" id="depositCoin" disabled>往剑道头盔存钱罐投一枚硬币</button>
       <nav class="interior-viewpoints" aria-label="选择室内机位"><button data-interior-view="overview" aria-pressed="false">整体</button><button data-interior-view="center" aria-pressed="true">中央</button><button data-interior-view="desk" aria-pressed="false">工作桌</button></nav>
       <p class="interior-help" id="interiorHelp">拖动环视 · 滚轮 / W S 推进 · A D 平移</p><p class="sr-only" id="interiorViewStatus" role="status">当前机位：中央</p>
       <div class="scene-caption" id="sceneCaption"><span class="small-line"></span><span>蒙古包 · 摄影工作室</span><span class="caption-divider">/</span><span>实时三维 · 初版</span></div>
@@ -110,22 +112,22 @@
     <section class="record-player" aria-label="当前唱片">
       <p class="eyebrow">ON THE TURNTABLE</p><h3 id="recordNow"></h3><p id="recordNote"></p>
       <button id="recordPlay" class="detail-action" aria-pressed="false">播放官方试听</button>
-      <a id="recordService" class="music-service" target="_blank" rel="noopener noreferrer">在 Apple Music 打开完整曲目 ↗</a>
+      <a id="recordService" class="music-service" target="_blank" rel="noopener noreferrer">在音乐平台播放 ↗</a>
       <p id="recordStatus" role="status" aria-live="polite"></p>
     </section>
-    <p class="record-disclaimer">网页仅播放官方试听片段，非完整曲目。完整播放取决于地区及账号权限。色块唱片套是导航占位设计，不是真实专辑封面。</p>
+    <p class="record-disclaimer">网页内提供官方试听。完整曲目可前往音乐平台播放。</p>
   </dialog>
   <p class="toast" id="toast" role="status" aria-live="polite"></p>
   <dialog id="experienceDialog" class="experience-dialog" aria-label="UNDES 作品与收藏"><div id="experienceRoot"></div></dialog>
   <noscript><div class="noscript">场景图片可以查看；探索物件需要启用浏览器的 JavaScript。</div></noscript>
-  <script src="scene-content.js?v=20261210-portfolio-r7"></script>
+  <script src="scene-content.js?v=20261211-portfolio-r18"></script>
   <script src="scene-layout.js?v=20261210-portfolio-r7"></script>
-  <script src="portfolio-content.js?v=20261210-portfolio-r11"></script>
-  <script src="record-content.js?v=20261210-portfolio-r7"></script>
+  <script src="portfolio-content.js?v=20261211-portfolio-r18"></script>
+  <script src="record-content.js?v=20261211-portfolio-r18"></script>
   <script src="assets-embedded.js?v=20261210-portfolio-r7"></script>
-  <script src="exterior.bundle.js?v=20261210-portfolio-r11"></script>
-  <script src="interior.bundle.js?v=20261210-portfolio-r11"></script>
-  <script src="portfolio.bundle.js?v=20261210-portfolio-r11"></script>
-  <script src="app.js?v=20261210-portfolio-r11"></script>
+  <script src="exterior.bundle.js?v=20261211-portfolio-r18"></script>
+  <script src="interior.bundle.js?v=20261211-portfolio-r18"></script>
+  <script src="portfolio.bundle.js?v=20261211-portfolio-r18"></script>
+  <script src="app.js?v=20261211-portfolio-r18"></script>
 </body>
 </html>

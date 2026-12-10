@@ -5,6 +5,7 @@ import { createPetSkin, solveLeg } from './pet-rig.js';
 import { InteriorNavigation } from './interior-navigation.js';
 import { InteriorAtmosphere } from './interior-atmosphere.js';
 import { InteriorFrog } from './interior-frog.js';
+import { InteriorCoinBank } from './interior-coin-bank.js';
 
 // The complete Blender room and two skinned cats share a live 3D scene.
 const $=id=>document.getElementById(id), V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -12,7 +13,7 @@ const clamp=THREE.MathUtils.clamp, smooth=(a,b,x)=>THREE.MathUtils.smoothstep(x,
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let active=false,paused=reduced.matches,ready=false,loading=null,renderer,scene,camera,navigation,frame=0,previous=0,elapsed=0,selected='tabby',viewTime=0;
 const pets=[],loader=new GLTFLoader();
-let atmosphere,frog;
+let atmosphere,frog,coinBank;
 function assetFile(src){return new Promise((resolve,reject)=>{
  if(window.UNDES_INTERIOR_ASSETS?.[src])return resolve(window.UNDES_INTERIOR_ASSETS[src]);
  reject(Error('Missing embedded interior model: '+src));
@@ -91,10 +92,10 @@ function focusRegion(){
  return {x:x-1,y:y-1,w:(Math.max(...pts.map(p=>p.x))+1)*50-x+2,h:(1-Math.min(...pts.map(p=>p.y)))*50-y+2};
 }
 function draw(){if(renderer&&ready){renderer.render(scene,camera);window.dispatchEvent(new CustomEvent('undes:pet-focus',{detail:focusRegion()}));}}
-function tick(now){frame=0;if(!active||document.hidden||!ready)return;const dt=clamp((now-previous)/1000||0,0,.1);previous=now;viewTime+=dt;if(!paused){elapsed+=dt;for(const p of pets)move(p,dt);}frog?.update(dt,paused);atmosphere?.update(elapsed,paused||reduced.matches);navigation.update(dt,viewTime);draw();frame=requestAnimationFrame(tick);}
+function tick(now){frame=0;if(!active||document.hidden||!ready)return;const dt=clamp((now-previous)/1000||0,0,.1);previous=now;viewTime+=dt;if(!paused){elapsed+=dt;for(const p of pets)move(p,dt);}frog?.update(dt,paused);atmosphere?.update(elapsed,paused||reduced.matches);coinBank?.update(dt);navigation.update(dt,viewTime);draw();frame=requestAnimationFrame(tick);}
 function play(){cancelAnimationFrame(frame);frame=0;previous=performance.now();if(active&&!document.hidden&&ready)frame=requestAnimationFrame(tick);else draw();}
 function dispatch(){window.dispatchEvent(new CustomEvent('undes:pets-state',{detail:snapshot()}));}
-function snapshot(){return {ready,active,paused,selected,elapsed,camera:navigation?.state,...atmosphere?.state,frog:frog?.state,pets:pets.map(p=>({id:p.id,mode:p.mode,auto:p.auto,position:p.group.position.toArray(),progress:p.u,blend:p.blend,sit:p.sit,groom:p.groom,bones:p.bones.length,vertices:p.mesh.geometry.attributes.position.count,walking:p.speed>.01}))};}
+function snapshot(){return {ready,active,paused,selected,elapsed,camera:navigation?.state,...atmosphere?.state,frog:frog?.state,coinBank:coinBank?.state,pets:pets.map(p=>({id:p.id,mode:p.mode,auto:p.auto,position:p.group.position.toArray(),progress:p.u,blend:p.blend,sit:p.sit,groom:p.groom,bones:p.bones.length,vertices:p.mesh.geometry.attributes.position.count,walking:p.speed>.01}))};}
 async function init(){
  $('petsStatus').hidden=false;$('petsStatus').textContent='正在载入完整的三维工作室…';
  try{
@@ -103,6 +104,7 @@ async function init(){
   scene=new THREE.Scene();scene.background=new THREE.Color(0xf2f2ef);
   scene.add(new THREE.HemisphereLight(0xf3eee4,0x766452,1.45));const key=new THREE.DirectionalLight(0xffead0,3.4);key.position.set(-5,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:30});key.shadow.normalBias=.025;key.shadow.bias=-.00015;key.shadow.radius=3;scene.add(key);const fill=new THREE.DirectionalLight(0xe1eaf4,.65);fill.position.set(6,6,1);scene.add(fill);
   const [room,cat,orange]=await Promise.all(['room-live','cat-realtime','orange-realtime'].map(id=>model(id)));scene.add(room.scene);
+  coinBank=new InteriorCoinBank(room.scene);coinBank.attach(scene);
   makeRig(cat,'tabby');makeRig(orange,'orange');
   for(const p of pets){p.mesh.castShadow=true;p.mesh.receiveShadow=true;}
   navigation=new InteriorNavigation({scene,renderer,room:room.scene,pets,onSelect:id=>window.dispatchEvent(new CustomEvent('undes:select-object',{detail:id})),onPet:id=>{selected=id;window.dispatchEvent(new CustomEvent('undes:select-pet',{detail:id}));}});camera=navigation.camera;
@@ -116,13 +118,14 @@ async function init(){
   $('interiorCanvas').addEventListener('webglcontextrestored',async()=>{try{renderer.setPixelRatio(1);key.shadow.mapSize.set(1024,1024);navigation.refreshEnvironment();await renderer.compileAsync(scene,camera);ready=true;resize();$('petsStatus').hidden=true;window.dispatchEvent(new Event('undes:interior-ready'));dispatch();play();}catch{window.dispatchEvent(new Event('undes:interior-error'));}});
  }catch(err){$('petsStatus').hidden=true;console.error(err);window.dispatchEvent(new Event('undes:interior-error'));dispatch();}
 }
-function command(id,action){const p=pets.find(x=>x.id===id);if(!p||!['auto','walk','stand','lie','sleep','sit','groom'].includes(action)||p.horse&&['lie','sleep','sit','groom'].includes(action)||id!=='orange'&&['sit','groom'].includes(action))return false;
+function command(id,action){const p=pets.find(x=>x.id===id);if(!p||!['auto','walk','stand','lie','sleep','sit','groom'].includes(action)||p.horse&&['lie','sleep','sit','groom'].includes(action))return false;
  selected=id;if(action==='auto'){p.auto=true;p.mode=id==='orange'?'sit':'walk';p.timer=id==='orange'?5:18;p.cycle=0;}else{p.auto=false;p.mode=action;}
  // Explicit pose selection works with reduced motion, without starting roaming.
  if(paused){p.blend=p.mode==='lie'||p.mode==='sleep'?1:0;p.sleep=p.mode==='sleep'?1:0;p.sit=p.mode==='sit'||p.mode==='groom'?1:0;p.groom=p.mode==='groom'?1:0;p.speed=0;p.gaitSpeed=0;positionPet(p,1);pose(p,0);draw();}
  dispatch();return true;}
 window.UNDES_INTERIOR={setActive(value){active=value;if(!value)navigation?.clearHover(true);if(value&&!loading)loading=init();navigation?.keys.clear();if(value)resize();play();},setPaused(value){paused=value;play();dispatch();},command,select(id){selected=id;draw();dispatch();},setView(id){return navigation?.setView(id);},reset(){navigation?.setView('center');},selectObject(id){navigation?.select(id);},move(forward,side=0){return navigation?.move(forward,side);},get state(){return snapshot();},
  setWeather(id){const ok=atmosphere?.setWeather(id);if(ok)draw();return ok;},setRecord(record){const value=atmosphere?.setRecord(record);draw();return value;},setStarLight(on){const value=atmosphere?.setLights(on);draw();return value;},setLights(on){const value=atmosphere?.setLights(on);draw();return value;},
+ depositCoin(){if(!ready||!active)return null;const count=coinBank.deposit(reduced.matches);draw();return count;},
  enterTerrarium(){const ok=navigation?.enterTerrarium(frog);draw();return ok;},leaveTerrarium(){frog?.cancelFeed();const ok=navigation?.leaveTerrarium();draw();return ok;},feedFrog(){const ok=frog?.feed();draw();return ok;},
  // Diagnostics are read-only snapshots; useful when replacing a rig or route.
  inspect(){return {region:focusRegion(),triangles:renderer?.info.render.triangles,enclosure:navigation?.inspectEnclosure(),pets:pets.map(p=>({id:p.id,joints:p.bones.map(b=>({name:b.name,q:b.quaternion.toArray(),position:b.getWorldPosition(V()).toArray()})),bounds:p.mesh.geometry.boundingBox?.clone(),deformedBounds:new THREE.Box3().setFromObject(p.mesh,true),scale:p.group.scale.x}))};}

@@ -1,5 +1,31 @@
 import * as THREE from 'three';
 
+function chimneySmoke(scene) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  for (const [x,y,r,alpha] of [[46,47,38,.66],[55,35,29,.27],[34,56,25,.31]]) {
+    const falloff = ctx.createRadialGradient(x,y,0,x,y,r);
+    falloff.addColorStop(0,`rgba(255,255,255,${alpha})`);
+    falloff.addColorStop(.5,`rgba(255,255,255,${alpha*.48})`);
+    falloff.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle = falloff;
+    ctx.fillRect(0,0,96,96);
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  // The mouth of the flue mesh in the Blender room, in room coordinates.
+  const plume = new THREE.Group();
+  plume.position.set(3.982,4.79,-.695);
+  scene.add(plume);
+  return Array.from({length:12}, () => {
+    const puff = new THREE.Sprite(new THREE.SpriteMaterial({
+      map, color:0x626a70, depthWrite:false, transparent:true, toneMapped:false
+    }));
+    plume.add(puff);
+    return puff;
+  });
+}
+
 export class InteriorAtmosphere {
  constructor(scene,room){
   this.scene=scene;this.weather=null;this.starOn=true;this.bulbs=[];this.panes=[];this.cachedViews=new Map();this.deskBulbs=[];this.lanternBulbs=[];this.starMeshes=[];this.emberMeshes=[];this.fireMeshes=[];this.recordLabels=[];
@@ -36,6 +62,8 @@ export class InteriorAtmosphere {
   this.lanternLight=new THREE.PointLight(0xffcf94,0,11,2);this.lanternLight.position.copy(centerOf(this.lanternBulbs)).add(new THREE.Vector3(0,-.20,0));scene.add(this.lanternLight);
   this.lanternBounce=new THREE.PointLight(0xffddaf,0,8,2);this.lanternBounce.position.copy(this.lanternLight.position).add(new THREE.Vector3(0,-1.7,0));scene.add(this.lanternBounce);
   this.stoveLight=new THREE.PointLight(0xff8a32,1.35,1.8,2);this.stoveLight.position.set(4.12,.54,.06);scene.add(this.stoveLight);
+  this.smoke=chimneySmoke(scene);
+  this.updateSmoke(0);
   this.windowLight=new THREE.PointLight(0xe7eef8,3,4.5,2);this.windowLight.position.set(1.35,2.6,-4.8);scene.add(this.windowLight);
   this.setStarLight(true);
  }
@@ -50,7 +78,20 @@ export class InteriorAtmosphere {
  }
  setStarLight(value){return this.setLights(value);}
  setRecord(record){this.record=record.id;for(const o of this.recordLabels){o.material.color.set(record.color);o.material.emissive?.set(record.color);o.material.emissiveIntensity=.08;}return this.record;}
- update(time,reduced){const flicker=reduced?1:1+Math.sin(time*6.2)*.09+Math.sin(time*11.7)*.035;this.stoveLight.intensity=1.35*flicker;for(const o of this.fireMeshes)o.material.emissiveIntensity=2.6*flicker;this.halos.forEach(s=>s.material.opacity=reduced?.8:.78+Math.sin(time*1.6+s.userData.phase)*.1);}
+ updateSmoke(time) {
+  this.smoke.forEach((puff, index) => {
+   const age = (time / 4.4 + index / this.smoke.length) % 1;
+   const wave = Math.sin(age*8.2 + time*.85);
+   const width = .13 + .35*age;
+   const fadeIn = THREE.MathUtils.smoothstep(age,0,.15);
+   const fadeOut = 1 - THREE.MathUtils.smoothstep(age,.34,1);
+   puff.position.set(.24*age**1.4 + .12*wave*age,.024 + 1.12*age,.11*age*Math.cos(age*6 - time*.4));
+   puff.scale.set(width,width*.9,1);
+   puff.material.opacity = .255 * fadeIn * fadeOut;
+   puff.material.rotation = .5*wave;
+  });
+ }
+ update(time,reduced){const flicker=reduced?1:1+Math.sin(time*6.2)*.09+Math.sin(time*11.7)*.035;this.stoveLight.intensity=1.35*flicker;for(const o of this.fireMeshes)o.material.emissiveIntensity=2.6*flicker;this.halos.forEach(s=>s.material.opacity=reduced?.8:.78+Math.sin(time*1.6+s.userData.phase)*.1);this.updateSmoke(reduced?0:time);}
  setWeather(id){
   const colors={morning:0x90a9cc,sunset:0xffbe83,sunny:0xe6f1ff,snow:0xe8eff7};if(!colors[id])return false;
   let texture=this.cachedViews.get(id);

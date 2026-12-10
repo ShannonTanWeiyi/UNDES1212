@@ -77,7 +77,7 @@ function buildItems(pool, seg) {
     if (typeof image === 'string') {
       return { src: image, alt: '' };
     }
-    return { src: image.src || '', alt: image.alt || '' };
+    return { src: image.src || '', previewSrc: image.previewSrc, alt: image.alt || '' };
   });
 
   const usedImages = Array.from({ length: totalSlots }, (_, i) => normalizedImages[i % normalizedImages.length]);
@@ -97,8 +97,7 @@ function buildItems(pool, seg) {
 
   return coords.map((c, i) => ({
     ...c,
-    src: usedImages[i].src,
-    alt: usedImages[i].alt
+    ...usedImages[i]
   }));
 }
 
@@ -497,7 +496,7 @@ export default function DomeGallery({
                   aria-label={it.alt || 'Open image'}
                   onClick={onTileClick}
                 >
-                  <img src={it.src} draggable={false} alt={it.alt} />
+                  <img src={it.previewSrc || it.src} draggable={false} alt={it.alt} />
                 </div>
               </div>
             ))}

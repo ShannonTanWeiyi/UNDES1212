@@ -78,6 +78,8 @@ const ProfileCard = ({
   handle = 'javicodes',
   status = 'Online',
   statusColor = '#22c55e',
+  statusOnTile = false,
+  cornerIcon,
   contactText = 'Contact',
   showUserInfo = true,
   onContactClick,
@@ -329,6 +331,9 @@ const ProfileCard = ({
           {avatarUrl && (
             <img className="profile-card__photo" src={avatarUrl} alt={avatarAlt || name || ''} loading="lazy" draggable={false} />
           )}
+          {statusOnTile && status && (
+            <span className="profile-card__status profile-card__tile-status">{status}</span>
+          )}
           {(name || title) && (
             <>
               <span className="profile-card__scrim" />
@@ -337,6 +342,11 @@ const ProfileCard = ({
                 {title && <p className="profile-card__title">{title}</p>}
               </div>
             </>
+          )}
+          {cornerIcon && (
+            <span className="profile-card__corner-icon" aria-hidden="true">
+              <HugeiconsIcon icon={cornerIcon} size={22} strokeWidth={1.6} />
+            </span>
           )}
           <span className="profile-card__tile-rim" />
         </div>
@@ -350,7 +360,7 @@ const ProfileCard = ({
             )}
             <div className="profile-card__meta">
               {handle && <span className="profile-card__handle">@{handle}</span>}
-              {status && <span className="profile-card__status">{status}</span>}
+              {!statusOnTile && status && <span className="profile-card__status">{status}</span>}
             </div>
             {contactText && (
               <button
