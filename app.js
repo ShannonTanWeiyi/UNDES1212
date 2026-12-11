@@ -5,11 +5,13 @@
   let active=null,loaded=false,toastTimer,musicOn=false,song=null,musicPending=false;
   const records=window.UNDES_RECORDS;let record=records.find(r=>r.id==='long-season'),audioTicket=0,recordTrigger=null;
   let portfolioCollection=null,portfolioPhoto=0,portfolioTrigger=null;
+  const birthdayDialog=$('birthdayCardDialog'),birthdayLetter=$('birthdayCardLetter'),birthdayAccess=$('openBirthdayCard');
+  let birthdayTrigger=null;
   let world='exterior',weather='sunset',exteriorLoaded=false,weatherRequest=0,requestedWeather='sunset',entryOverview=false;
   const weatherNames={morning:'清晨',sunset:'黄昏',sunny:'秋日',snow:'落雪'};
   document.documentElement.style.setProperty('--scene-ratio',layout.ratio);
   function setWorld(next){
-    if(next===world)return;window.UNDES_PORTFOLIO_UI?.close();if($('portfolioDialog').open)$('portfolioDialog').close();if($('recordsDialog').open)$('recordsDialog').close();window.UNDES_ANIMALS?.hide();
+    if(next===world)return;window.UNDES_PORTFOLIO_UI?.close();if($('portfolioDialog').open)$('portfolioDialog').close();if($('recordsDialog').open)$('recordsDialog').close();if(birthdayDialog.open)birthdayDialog.close();window.UNDES_ANIMALS?.hide();
     if(next==='exterior')window.UNDES_INTERIOR?.leaveTerrarium();
     world=next;document.body.dataset.world=world;
     $('exteriorSection').hidden=world!=='exterior';$('interiorSection').hidden=world!=='interior';
@@ -79,6 +81,32 @@
   $('nextPhoto').addEventListener('click',()=>{portfolioPhoto++;renderPortfolio();});
   $('portfolioImage').addEventListener('error',()=>{$('portfolioImage').hidden=true;$('portfolioImageError').hidden=false;});
 
+  function openBirthdayCard(trigger) {
+    if(world!=='interior'||birthdayAccess.hidden||birthdayDialog.open)return;
+    const title=$('birthdayCardTitle');
+    if(!birthdayLetter.hasChildNodes()){
+      const [heading,...lines]=window.UNDES_BIRTHDAY_LETTER.trim().split(/\r?\n/);
+      title.textContent=heading;
+      for(const line of lines){
+        if(!line.trim())continue;
+        const paragraph=document.createElement('p');
+        paragraph.textContent=line;
+        birthdayLetter.append(paragraph);
+      }
+    }
+    birthdayTrigger=trigger;
+    window.UNDES_ANIMALS?.hide();
+    window.UNDES_INTERIOR?.selectObject('birthdayCard');
+    birthdayDialog.showModal();
+    birthdayLetter.scrollTop=0;
+    title.focus({preventScroll:true});
+  }
+  birthdayAccess.addEventListener('click',()=>openBirthdayCard(birthdayAccess));
+  birthdayDialog.addEventListener('close',()=>{
+    if(world==='interior')birthdayTrigger?.focus({preventScroll:true});
+    birthdayTrigger=null;
+  });
+
   function announce(message,coinDeposit=false){const toast=$('toast');toast.textContent=message;toast.classList.toggle('coin-deposit',coinDeposit);toast.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),2600);}
   function updateAudioLabels(){
     const label=(musicOn?'暂停 ':musicPending?'取消播放 ':'播放 ')+record.title+' 官方试听';
@@ -95,6 +123,7 @@
     if(['computer','camera','largeCamera','alcohol','resume','saddle','rack','sculpture','tabby','orange'].includes(id)){openPortfolio(id,trigger);return;}
     if(id==='records'||id==='atmosphere'){openRecords(trigger);return;}
     if(id==='coinBank'){const count=window.UNDES_INTERIOR?.depositCoin();if(count)announce('已投进 1 枚硬币 · 共 '+count+' 枚',true);return;}
+    if(id==='birthdayCard'){openBirthdayCard(trigger);return;}
     if(id==='frog'){window.UNDES_ANIMALS?.show('frog',{pinned:true});return;}
     if(id==='lantern'||id==='star'){const on=!window.UNDES_INTERIOR.state.lightsOn;window.UNDES_INTERIOR.setLights(on);announce(on?'煤油灯、星星灯和台灯已全部开启':'三盏灯已全部关闭');return;}
     if(id==='companions')window.UNDES_ANIMALS?.show('orange',{pinned:true});
@@ -134,8 +163,8 @@
   window.UNDES_AUDIO={get state(){return {record,playing:musicOn,pending:musicPending,status:$('recordStatus').textContent};},select(id){const next=records.find(r=>r.id===id);if(!next||next===record)return;stopMusic();song=null;record=next;window.UNDES_INTERIOR?.setRecord(record);renderRecords();$('recordStatus').textContent=record.preview?'已换上唱片，点击播放试听。':'可前往音乐平台播放。';updateAudioLabels();},stop:stopMusic,toggle:toggleMusic};
   new MutationObserver(()=>window.dispatchEvent(new CustomEvent('undes:audio-state'))).observe($('recordStatus'),{childList:true,characterData:true,subtree:true});
 
-  function onReady(){loaded=true;document.body.classList.add('ready');$('sceneFrame').setAttribute('aria-busy','false');$('loading').hidden=true;$('loadError').hidden=true;$('exploreButton').disabled=false;$('depositCoin').disabled=false;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=false);}
-  function onError(){loaded=false;document.body.classList.remove('ready');$('loading').hidden=true;$('loadError').hidden=false;$('exploreButton').disabled=true;$('depositCoin').disabled=true;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=true);$('sceneFrame').setAttribute('aria-busy','false');}
+  function onReady(){loaded=true;document.body.classList.add('ready');$('sceneFrame').setAttribute('aria-busy','false');$('loading').hidden=true;$('loadError').hidden=true;$('exploreButton').disabled=false;$('depositCoin').disabled=false;birthdayAccess.hidden=!window.UNDES_BIRTHDAY_LETTER?.trim();document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=false);}
+  function onError(){loaded=false;document.body.classList.remove('ready');$('loading').hidden=true;$('loadError').hidden=false;$('exploreButton').disabled=true;$('depositCoin').disabled=true;birthdayAccess.hidden=true;document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=true);$('sceneFrame').setAttribute('aria-busy','false');}
   window.addEventListener('undes:interior-ready',onReady);window.addEventListener('undes:interior-error',onError);
   document.querySelectorAll('[data-interior-view]').forEach(b=>b.disabled=true);
   $('retryButton').addEventListener('click',()=>location.reload());

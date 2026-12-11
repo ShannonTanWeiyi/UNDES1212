@@ -10,6 +10,7 @@ const files = [
   'scene-layout.js',
   'portfolio-content.js',
   'record-content.js',
+  'birthday-letter.js',
   'assets-embedded.js',
   'exterior.bundle.js',
   'interior-assets.js',

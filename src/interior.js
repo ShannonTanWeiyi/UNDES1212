@@ -6,6 +6,7 @@ import { InteriorNavigation } from './interior-navigation.js';
 import { InteriorAtmosphere } from './interior-atmosphere.js';
 import { InteriorFrog } from './interior-frog.js';
 import { InteriorCoinBank } from './interior-coin-bank.js';
+import { addBirthdayCard } from './interior-birthday-card.js';
 
 // The complete Blender room and two skinned cats share a live 3D scene.
 const $=id=>document.getElementById(id), V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -105,6 +106,7 @@ async function init(){
   scene.add(new THREE.HemisphereLight(0xf3eee4,0x766452,1.45));const key=new THREE.DirectionalLight(0xffead0,3.4);key.position.set(-5,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:30});key.shadow.normalBias=.025;key.shadow.bias=-.00015;key.shadow.radius=3;scene.add(key);const fill=new THREE.DirectionalLight(0xe1eaf4,.65);fill.position.set(6,6,1);scene.add(fill);
   const [room,cat,orange]=await Promise.all(['room-live','cat-realtime','orange-realtime'].map(id=>model(id)));scene.add(room.scene);
   coinBank=new InteriorCoinBank(room.scene);coinBank.attach(scene);
+  if(window.UNDES_BIRTHDAY_LETTER?.trim())addBirthdayCard(room.scene);
   makeRig(cat,'tabby');makeRig(orange,'orange');
   for(const p of pets){p.mesh.castShadow=true;p.mesh.receiveShadow=true;}
   navigation=new InteriorNavigation({scene,renderer,room:room.scene,pets,onSelect:id=>window.dispatchEvent(new CustomEvent('undes:select-object',{detail:id})),onPet:id=>{selected=id;window.dispatchEvent(new CustomEvent('undes:select-pet',{detail:id}));}});camera=navigation.camera;

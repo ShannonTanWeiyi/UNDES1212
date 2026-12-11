@@ -1,6 +1,6 @@
 # UNDES · 湖边的摄影工作室
 
-当前版本：20261211-portfolio-r18（2026-12-11）。
+当前版本：20261211-portfolio-r19（2026-12-11）。
 
 优化前版本保留为 Git 提交 `d8f70ac`，标签 `r6-before-portfolio-r7`，包含网站、素材与 Blender 源文件。当前开发分支为 `main`，远程仓库为 `https://github.com/ShannonTanWeiyi/UNDES1212.git`。仓库管理源码、网页构建结果、素材和 Blender 源文件；依赖目录、日志与 Blender 自动备份不纳入版本管理。
 

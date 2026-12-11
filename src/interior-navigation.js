@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { obstacles } from './interior-routes.mjs';
 import { installFurnitureShimmer } from './interior-hover.js';
 const V=(...p)=>new THREE.Vector3(...p),clamp=THREE.MathUtils.clamp;
-const interactiveHotspots=new Set(['computer','camera','largeCamera','alcohol','resume','saddle','rack','sculpture','records','atmosphere','frog','lantern','star','coinBank']);
+const interactiveHotspots=new Set(['computer','camera','largeCamera','alcohol','resume','saddle','rack','sculpture','records','atmosphere','frog','lantern','star','coinBank','birthdayCard']);
 export const viewpoints={
  overview:{label:'整体',position:[0,4.4,17.2],target:[0,2.2,0],fov:38,minHorizontalFov:46,mode:'orbit'},
  center:{label:'中央',position:[.35,1.72,1.35],target:[4.22,1.05,-.42],fov:72,mode:'look'},
@@ -16,7 +16,7 @@ export class InteriorNavigation{
   room.traverse(o=>{if(!o.isMesh)return;this.meshes.push(o);if(o.userData.interiorShell)this.shell.push(o);o.receiveShadow=true;o.castShadow=!o.userData.interiorShell&&!/felt/.test(o.name);if(o.userData.hotspot)(this.targetObjects[o.userData.hotspot]??=[]).push(o);for(const m of [].concat(o.material)){m.side=THREE.DoubleSide;if(m.transmission){m.transmission=0;m.transparent=true;m.opacity=.24;m.depthWrite=false;}if(m.map)m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());}});
   this.hovered=null;this.hoverGroups={};this.hoverPointer=null;this.dragging=false;room.updateMatrixWorld(true);
   for(const o of this.meshes){if(o.userData.hotspot==='records')o.userData.hoverGroup='records';if(o.userData.hotspot==='atmosphere')o.userData.hoverGroup='turntable';}
-  for(const id of ['sculpture','camera','rack','computer','deskCamera','resume','saddle','beer','beerTree','records','turntable','coinBank']){
+  for(const id of ['sculpture','camera','rack','computer','deskCamera','resume','saddle','beer','beerTree','records','turntable','coinBank','birthdayCard']){
    const objects=this.meshes.filter(o=>o.userData.hoverGroup===id),bounds=new THREE.Box3();if(!objects.length)continue;
    objects.forEach(o=>bounds.expandByObject(o));const g=new THREE.Group();g.name='Interactive furniture · '+id;bounds.getCenter(g.position);g.position.y=bounds.min.y;room.add(g);g.updateMatrixWorld(true);objects.forEach(o=>g.attach(o));this.hoverGroups[id]=g;
   }
