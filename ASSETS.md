@@ -75,7 +75,7 @@ cat.glb    1f6af2bf9d0cb49765c7fd681f9d94cef0f014ddb1a000a2cb5bcc8dd3a8140c
 ## 实时室内动物与家具调整（2026-12-09）
 
 - `assets/interior/horse-realtime.glb`：同一 CC0 马网格的减面版本，保留约 4 万三角面与 2K 贴图。
-- `assets/interior/cat-realtime.glb`、`orange-realtime.glb`：同一 CC0 猫网格的减面、朝向标准化版本，各约 4.2 万三角面；橘色毛发沿用本项目改色处理。
+- `assets/interior/cat-realtime.glb`、`orange-realtime.glb`：同一 CC0 猫网格的减面、朝向标准化版本，各约 4.2 万三角面。毛色参考两只猫的照片，巴日为深色虎斑，两只后脚有白袜，没耳朵猫为全身橘色虎斑。
 - 本项目在浏览器中建立每只动物的 17 关节骨架和连续蒙皮权重，程序生成两段腿部动作、颈部与尾部反馈。动作不是原资产附带的动画，也不是捕捉数据。
 - `room-depth.glb` 是本次室内场景的无贴图简化几何，只写入深度，用来让家具正确遮挡动物；它不承担最终房间的材质显示。
 - `scene.webp` 由修改后的 Blender 场景重新渲染：木书架、调整后的摆件比例、左前方啤酒罐树、移除皮包，且不含静态动物。
