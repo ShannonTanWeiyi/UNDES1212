@@ -10,7 +10,7 @@ import './AnimalActions';
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 let current=null,serial=0;
 const dialog=document.getElementById('experienceDialog'),root=createRoot(document.getElementById('experienceRoot'));
-const recordCollection={title:'唱片里的时间',eyebrow:'THE LISTENING ROOM',headline:'慢一点，听。',mode:'record-wall',description:'五张私人收藏。抽出封套，放下唱针。',empty:''};
+const recordCollection={title:'唱片里的时间',eyebrow:'THE LISTENING ROOM',headline:'慢一点，听。',mode:'record-wall',description:'私人唱片收藏。抽出封套，放下唱针。',empty:''};
 
 function PosterStack({items,front,auto,setAuto,onFrontChange,onOpen,active}){
  const host=useRef(null),stack=useRef(null);

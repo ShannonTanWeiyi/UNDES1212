@@ -22,12 +22,12 @@ export function RecordWall({items,apiRef}) {
   requestAnimationFrame(()=>document.getElementById('rwReturn')?.focus({preventScroll:true}));
  };
  const record=chosen===null?null:items[chosen],playing=audio?.playing&&audio.record.id===record?.id;
- return <section className="record-wall" aria-label="五张唱片收藏">
+ return <section className="record-wall" aria-label="唱片收藏">
   <div className="rw-wall" inert={record?true:undefined}>
-   <div className="rw-heading"><p className="ex-kicker">UNDES / LISTENING ROOM</p><h1>让时间，慢一面。</h1><p>5 张私人收藏 · 点击封套或抽出唱片脊</p></div>
+   <div className="rw-heading"><p className="ex-kicker">UNDES / LISTENING ROOM</p><h1>让时间，慢一面。</h1><p>{items.length} 首私人收藏 · 点击封套或抽出唱片脊</p></div>
    <div className="rw-covers">{items.map((r,i)=><button className="rw-cover" key={r.id} onClick={e=>pull(i,e.currentTarget)} aria-label={'抽出 '+r.title}><img src={r.src} alt={r.alt}/><span>{r.title}</span><small>{r.artist}</small></button>)}</div>
    <div className="rw-shelf"><div className="rw-spines">{items.map((r,i)=><button key={r.id} className="rw-spine" style={{'--record-color':r.color}} onClick={e=>pull(i,e.currentTarget)} aria-label={'从唱片架抽出 '+r.title}><span>{String(i+1).padStart(2,'0')}</span><strong>{r.title}</strong><small>{r.artist}</small></button>)}</div><span className="rw-shelf-label">PULL A RECORD. STAY A WHILE.</span></div>
-   <p className="rw-note">封面来自唱片发行页。网页内提供曲目试听。</p>
+   <p className="rw-note">封面来自音乐发行目录。可在站内试听或前往曲目所在的音乐平台。</p>
   </div>
   {record&&<section className={'rw-listening is-'+phase+(playing?' is-playing':'')} aria-label={record.title+'试听'}>
    <button className="rw-return" id="rwReturn" onClick={putBack}>← 收回唱片</button>
@@ -36,9 +36,15 @@ export function RecordWall({items,apiRef}) {
     <div className="rw-sleeve-front"><img src={record.src} alt={record.alt}/></div>
     <div className="rw-tonearm" aria-hidden="true"><i/><span/></div>
    </div></div>
-   <div className="rw-track-info"><p className="ex-kicker">SIDE A / OFFICIAL PREVIEW</p><h2>{record.title}</h2><p>{record.artist} · {record.album}</p>
-    <div className="rw-play-row"><button id="exRecordPlay" className="rw-play" disabled={phase!=='ready'||!record.preview||audio?.pending} aria-pressed={!!playing} onClick={()=>window.UNDES_AUDIO.toggle()}>{!record.preview?'请前往音乐平台':phase!=='ready'?'正在抽出唱片…':audio?.pending?'连接试听中…':playing?'Ⅱ 暂停试听':'▶ 播放试听'}</button><span className="rw-equalizer" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{'--i':i}}/>)}</span>{record.page&&<a href={record.page} target="_blank" rel="noopener noreferrer">{record.platform} ↗</a>}</div>
-    <p className="rw-status" role="status">{audio?.status||'抽出唱片，放下唱针。'}</p><p className="rw-disclaimer">{record.note}</p>
+   <div className="rw-track-info"><p className="ex-kicker">{record.preview?'SIDE A / OFFICIAL PREVIEW':'SIDE A'}</p><h2>{record.title}</h2><p>{record.artist} · {record.album}</p>
+    <div className="rw-play-row">
+     {record.preview&&<>
+      <button id="exRecordPlay" className="rw-play" disabled={phase!=='ready'||audio?.pending} aria-pressed={!!playing} onClick={()=>window.UNDES_AUDIO.toggle()}>{phase!=='ready'?'正在抽出唱片…':audio?.pending?'连接试听中…':playing?'Ⅱ 暂停试听':'▶ 播放试听'}</button>
+      <span className="rw-equalizer" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{'--i':i}}/>)}</span>
+     </>}
+     {record.page&&<a className={record.preview?undefined:'rw-play'} href={record.page} target="_blank" rel="noopener noreferrer">{record.preview?record.platform:'在 '+record.platform+' 播放'} ↗</a>}
+    </div>
+    {record.preview&&<p className="rw-status" role="status">{audio?.status||'抽出唱片，放下唱针。'}</p>}<p className="rw-disclaimer">{record.note}</p>
    </div>
   </section>}
  </section>;

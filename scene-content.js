@@ -3,7 +3,7 @@ window.UNDES_CONTENT = [
   {
     portfolio:'shelf',id:'shelf',number:'01',title:'书架上的世界',short:'书架',subtitle:'日本 LP · 剑道头盔存钱罐 · 手冲咖啡 · 树蛙',image:'assets/detail-shelf.webp',imageAlt:'高窄胡桃木书柜：日本 LP、剑道头盔存钱罐、手冲咖啡和右下格的透明树蛙盒',
     description:'微微侧转的中古胡桃木书柜分成四格：上层陈列日本 LP 和剑道头盔存钱罐；左下是手冲咖啡器具和咖啡豆，右下住着一只绿色树蛙。骑车木雕和蒙面超人仍在柜顶。直接点击透明盒子，可以看看青蛙在做什么。',
-    collection:'私人收藏',note:'点击 LP 收藏或唱机可选择五张唱片。色块封套是导航占位设计，并非真实专辑封面。'
+    collection:'私人收藏',note:'点击 LP 收藏或唱机可浏览唱片与发行封面。'
   },
   {
     portfolio:'camera',id:'camera',number:'02',title:'留一点时间给光',short:'相机',subtitle:'大画幅胶片 · 富士中画幅',image:'assets/detail-camera.webp',imageAlt:'木质大画幅相机与皮腔局部',
@@ -23,7 +23,7 @@ window.UNDES_CONTENT = [
   {
     id:'atmosphere',number:'05',title:'让房间慢下来',short:'唱机',subtitle:'银色唱机 · 收音机',image:'assets/detail-atmosphere.webp',imageAlt:'银色复古唱机：透明开启的防尘盖、黑色转盘、唱臂与收音机刻度',
     description:'木柜上换成了参考图里的银色唱机：透明防尘盖向上掀起，左侧是黑色转盘与唱臂，右侧是调谐刻度和旋钮。',
-    kind:'sound',collection:'五张私人唱片收藏',note:'点击唱机打开唱片选择。网页播放官方试听片段，不是完整曲目。完整播放受地区和账号权限限制。'
+    kind:'sound',collection:'私人唱片收藏',note:'点击唱机打开唱片选择。可在网页内试听，或前往音乐平台播放。'
   },
   {
     id:'sculpture',number:'06',title:'骑车的人',short:'木雕 · 作品集',subtitle:'一件木雕，一条进入作品的路',image:'assets/detail-sculpture.webp',imageAlt:'书架顶层的木质骑车人物摆件，带帽人物坐在木质自行车上',
