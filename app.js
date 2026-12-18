@@ -81,27 +81,52 @@
   $('nextPhoto').addEventListener('click',()=>{portfolioPhoto++;renderPortfolio();});
   $('portfolioImage').addEventListener('error',()=>{$('portfolioImage').hidden=true;$('portfolioImageError').hidden=false;});
 
-  function openBirthdayCard(trigger) {
+  const birthdayTitle=$('birthdayCardTitle');
+  const [birthdayHeading,...birthdayFirst]=(window.UNDES_BIRTHDAY_LETTER||'').trim().split(/\r?\n/);
+  const birthdayPages=[birthdayFirst];
+  const birthdaySecond=window.UNDES_BIRTHDAY_LETTER_PAGE_TWO?.trim();
+  if(birthdaySecond)birthdayPages.push(birthdaySecond.split(/\r?\n/));
+  $('birthdayPagination').hidden=birthdayPages.length<2;
+  const birthdayPrevious=$('birthdayPrevious'),birthdayNext=$('birthdayNext');
+  let birthdayPage=0;
+
+  function showBirthdayPage(index){
+    if(index<0||index>=birthdayPages.length)return;
+    birthdayPage=index;
+    const paragraphs=birthdayPages[index].filter(line=>line.trim()).map(line=>{
+      const paragraph=document.createElement('p');
+      paragraph.textContent=line;
+      if(line.startsWith('——'))paragraph.classList.add('birthday-signature');
+      return paragraph;
+    });
+    birthdayLetter.replaceChildren(...paragraphs);
+    birthdayLetter.scrollTop=0;
+    birthdayLetter.setAttribute('aria-label',`第 ${index+1} 页信件正文`);
+    $('birthdayPageStatus').textContent=`第 ${index+1} 页 / 共 ${birthdayPages.length} 页`;
+    birthdayPrevious.setAttribute('aria-disabled',String(index===0));
+    birthdayNext.setAttribute('aria-disabled',String(index===birthdayPages.length-1));
+  }
+
+  function openBirthdayCard(trigger){
     if(world!=='interior'||birthdayAccess.hidden||birthdayDialog.open)return;
-    const title=$('birthdayCardTitle');
-    if(!birthdayLetter.hasChildNodes()){
-      const [heading,...lines]=window.UNDES_BIRTHDAY_LETTER.trim().split(/\r?\n/);
-      title.textContent=heading;
-      for(const line of lines){
-        if(!line.trim())continue;
-        const paragraph=document.createElement('p');
-        paragraph.textContent=line;
-        birthdayLetter.append(paragraph);
-      }
-    }
+    birthdayTitle.textContent=birthdayHeading;
     birthdayTrigger=trigger;
     window.UNDES_ANIMALS?.hide();
     window.UNDES_INTERIOR?.selectObject('birthdayCard');
+    showBirthdayPage(0);
     birthdayDialog.showModal();
-    birthdayLetter.scrollTop=0;
-    title.focus({preventScroll:true});
+    birthdayTitle.focus({preventScroll:true});
   }
+
   birthdayAccess.addEventListener('click',()=>openBirthdayCard(birthdayAccess));
+  birthdayPrevious.addEventListener('click',()=>showBirthdayPage(birthdayPage-1));
+  birthdayNext.addEventListener('click',()=>showBirthdayPage(birthdayPage+1));
+  birthdayDialog.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    e.preventDefault();
+    e.stopPropagation();
+    showBirthdayPage(birthdayPage+(e.key==='ArrowRight'?1:-1));
+  });
   birthdayDialog.addEventListener('close',()=>{
     if(world==='interior')birthdayTrigger?.focus({preventScroll:true});
     birthdayTrigger=null;

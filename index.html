@@ -7,7 +7,7 @@
   <meta name="description" content="UNDES 的蒙古包摄影工作室。切换草原上的四种天气，点击蒙古包进入 studio。">
   <title>UNDES — 湖边的工作室</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F2F2EF'/%3E%3Cpath d='M20 18v19a12 12 0 0024 0V18' fill='none' stroke='%23181818' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=20261211-portfolio-r19">
+  <link rel="stylesheet" href="styles.css?v=20261218-letter-pages">
   <link rel="stylesheet" href="portfolio.bundle.css?v=20261216-records">
 </head>
 <body data-world="exterior" data-weather="sunset">
@@ -102,6 +102,11 @@
         </form>
       </header>
       <div class="birthday-letter" id="birthdayCardLetter" tabindex="0" aria-label="生日留言正文"></div>
+      <nav class="birthday-pagination" id="birthdayPagination" hidden aria-label="信件翻页">
+        <button type="button" id="birthdayPrevious" aria-controls="birthdayCardLetter"><svg aria-hidden="true"><use href="#i-back"/></svg>上一页</button>
+        <span id="birthdayPageStatus" role="status"></span>
+        <button type="button" id="birthdayNext" aria-controls="birthdayCardLetter">下一页<svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </nav>
     </div>
   </dialog>
   <dialog class="portfolio-dialog" id="portfolioDialog" aria-labelledby="portfolioTitle">
@@ -136,9 +141,9 @@
   <script src="record-content.js?v=20261216-records"></script>
   <script src="assets-embedded.js?v=20261210-portfolio-r7"></script>
   <script src="exterior.bundle.js?v=20261211-portfolio-r18"></script>
-  <script src="birthday-letter.js?v=20261216-birthday-r23"></script>
+  <script src="birthday-letter.js?v=20261218-letter-pages"></script>
   <script src="interior.bundle.js?v=20261211-portfolio-r19"></script>
   <script src="portfolio.bundle.js?v=20261216-records"></script>
-  <script src="app.js?v=20261211-portfolio-r19"></script>
+  <script src="app.js?v=20261218-letter-pages"></script>
 </body>
 </html>

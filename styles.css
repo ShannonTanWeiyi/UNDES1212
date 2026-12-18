@@ -210,7 +210,7 @@ body[data-world=exterior][data-weather=morning] .wordmark{color:#e3e9ed}
 .birthday-dialog {
   width: min(680px, calc(100% - 24px));
   max-width: none;
-  max-height: min(780px, calc(100dvh - 24px));
+  height: min(780px, calc(100dvh - 24px));
   padding: 0;
   overflow: hidden;
   border: 1px solid #d4c4a9;
@@ -230,8 +230,8 @@ body[data-world=exterior][data-weather=morning] .wordmark{color:#e3e9ed}
 }
 .birthday-sheet {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  max-height: inherit;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
 }
 .birthday-header {
   display: flex;
@@ -270,6 +270,46 @@ body[data-world=exterior][data-weather=morning] .wordmark{color:#e3e9ed}
 .birthday-letter:focus-visible { outline-offset: -3px; }
 .birthday-letter p { margin: 0 0 1em; overflow-wrap: break-word; }
 .birthday-letter p:last-child { margin-bottom: 0; }
+.birthday-letter .birthday-signature {
+  margin-top: 1.45em;
+  color: #772f38;
+  text-align: right;
+}
+.birthday-pagination {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 8px clamp(18px, 6vw, 52px);
+  border-top: 1px solid #e7dac4;
+  color: #765e50;
+  font-size: 12px;
+}
+.birthday-pagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: #772f38;
+  background: #f3e5d3;
+  white-space: nowrap;
+}
+.birthday-pagination button:last-child { justify-self: end; }
+.birthday-pagination button[aria-disabled=true] {
+  color: #856d61;
+  background: transparent;
+  cursor: default;
+}
+.birthday-pagination button svg { width: 15px; height: 15px; }
+@media (max-width: 480px) {
+  .birthday-header { gap: 8px; padding: 16px 22px 12px; }
+  .birthday-header h2 { font-size: clamp(20px, 6.2vw, 28px); text-wrap: balance; }
+}
+
+
 @media (prefers-reduced-motion: reduce) {
   .birthday-dialog[open] { animation: none; }
 }
