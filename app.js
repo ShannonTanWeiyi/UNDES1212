@@ -83,9 +83,14 @@
 
   const birthdayTitle=$('birthdayCardTitle');
   const [birthdayHeading,...birthdayFirst]=(window.UNDES_BIRTHDAY_LETTER||'').trim().split(/\r?\n/);
-  const birthdayPages=[birthdayFirst];
+  const birthdayPages=[{title:birthdayHeading,lines:birthdayFirst}];
   const birthdaySecond=window.UNDES_BIRTHDAY_LETTER_PAGE_TWO?.trim();
-  if(birthdaySecond)birthdayPages.push(birthdaySecond.split(/\r?\n/));
+  if(birthdaySecond)birthdayPages.push({title:birthdayHeading,lines:birthdaySecond.split(/\r?\n/)});
+  const birthdayThird=window.UNDES_BIRTHDAY_LETTER_PAGE_THREE?.trim();
+  if(birthdayThird){
+    const [title,...lines]=birthdayThird.split(/\r?\n/);
+    birthdayPages.push({title,lines});
+  }
   $('birthdayPagination').hidden=birthdayPages.length<2;
   const birthdayPrevious=$('birthdayPrevious'),birthdayNext=$('birthdayNext');
   let birthdayPage=0;
@@ -93,7 +98,9 @@
   function showBirthdayPage(index){
     if(index<0||index>=birthdayPages.length)return;
     birthdayPage=index;
-    const paragraphs=birthdayPages[index].filter(line=>line.trim()).map(line=>{
+    const {title,lines}=birthdayPages[index];
+    birthdayTitle.textContent=title;
+    const paragraphs=lines.filter(line=>line.trim()).map(line=>{
       const paragraph=document.createElement('p');
       paragraph.textContent=line;
       if(line.startsWith('——'))paragraph.classList.add('birthday-signature');
@@ -109,7 +116,6 @@
 
   function openBirthdayCard(trigger){
     if(world!=='interior'||birthdayAccess.hidden||birthdayDialog.open)return;
-    birthdayTitle.textContent=birthdayHeading;
     birthdayTrigger=trigger;
     window.UNDES_ANIMALS?.hide();
     window.UNDES_INTERIOR?.selectObject('birthdayCard');
