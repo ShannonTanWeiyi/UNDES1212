@@ -101,3 +101,21 @@ window.UNDES_BIRTHDAY_LETTER_PAGE_THREE = `冬至快乐～
 所以希望你玩得不开心！
 
 ——12.24 S`;
+
+window.UNDES_BIRTHDAY_LETTER_PAGE_FOUR = `爱尔兰叔叔问你好呢
+
+今天突然收到了爱尔兰叔叔发来的 WhatsApp：
+
+“Hii Shannon and Undes, hope you guys are well and looking forward to Chrismas. See you soon next year!”
+
+看到 Shannon and Undes 放在一起的时候，脑子还没反应过来，眼泪先啪地一下掉下来了。
+
+他们好像比我们自己更记得，我们曾经是一起出现的。明明我跟你已经挺久没说话了，叔叔却还是很自然地把我们看成一体。每次发消息，问的也总是 Shannon and Undes 最近怎么样。可惜现实中，你对我说了“你也可以去和别人聊天“ 、 ”我先认识的她 我不可能断了联系” 、 “我圣诞节肯定要跟女孩子过啊“
+
+心情还挺复杂的。
+
+好久没有看到我的名字和你的名字放在一起了，连我自己都没有。在他们那里，我们好像依然是 Shannon and Undes，是一对很会骑马的中国小情侣；可在我这里，连把这两个名字写在一起，都要没有勇气。
+
+今天其实很想给你打视频，看看你是不是真的跟别的女孩子在一起过节，但是不想自己人皮子讨封，不想流眼泪，就让自己忙起来，连睡觉的时间都没几个小时，也就不会想起你了\u0020
+
+——12.25 S`;

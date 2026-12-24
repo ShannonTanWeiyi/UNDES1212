@@ -86,9 +86,9 @@
   const birthdayPages=[{title:birthdayHeading,lines:birthdayFirst}];
   const birthdaySecond=window.UNDES_BIRTHDAY_LETTER_PAGE_TWO?.trim();
   if(birthdaySecond)birthdayPages.push({title:birthdayHeading,lines:birthdaySecond.split(/\r?\n/)});
-  const birthdayThird=window.UNDES_BIRTHDAY_LETTER_PAGE_THREE?.trim();
-  if(birthdayThird){
-    const [title,...lines]=birthdayThird.split(/\r?\n/);
+  for(const letter of [window.UNDES_BIRTHDAY_LETTER_PAGE_THREE,window.UNDES_BIRTHDAY_LETTER_PAGE_FOUR]){
+    if(!letter?.trim())continue;
+    const [title,...lines]=letter.trim().split(/\r?\n/);
     birthdayPages.push({title,lines});
   }
   $('birthdayPagination').hidden=birthdayPages.length<2;
